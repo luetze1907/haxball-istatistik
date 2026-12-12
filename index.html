@@ -2,7 +2,6 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Halı Saha Haxball İstatistik</title>
-<meta name="claude:search" content="HaxBall replay (.hbr2) istatistik sitesi. Rec yükleyince maçları sayar; gol, asist, kurtarış, top önleme ve gol krallığı tablolarını gösterir.">
 <style>
 :root{--bg:#f4f6f2;--card:#fff;--card2:#f9fbf8;--fg:#17201a;--mut:#66736a;--line:#dde3da;--acc:#1f7a45;--dng:#c93b3b;--gold:#d97706;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101512;--card:#19201b;--card2:#202923;--fg:#e8eee9;--mut:#93a197;--line:#2b352e;--acc:#4cc27c;--dng:#e05252;--gold:#fbbf24;color-scheme:dark}}
@@ -44,24 +43,35 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
 .pchip.sel{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}
 .aibox{background:var(--card2);border-left:3px solid var(--acc);border-radius:6px;padding:10px 12px;margin:10px 0;white-space:pre-wrap;line-height:1.5}
 </style></head><body><main>
-<div id="login"><div class="c"><h2>Yönetici girişi</h2><input type="password" id="pw" placeholder="yönetici şifresi"> <button id="adm">Giriş</button><p id="lerr"></p><button id="guest">👀 Ziyaretçi girişi</button></div></div>
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
-  <h1 style="margin:0">⚽ Haxball İstatistik</h1>
-  <button id="out">Çıkış / giriş ekranı</button>
-</div>
-<div class="c" id="up" hidden>
-  <p style="margin-top:0">🎙️ AI yorumu için Gemini anahtarı: <input type="password" id="key" size="28"> <button id="ksave">Bu tarayıcıda sakla</button></p>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
-    <div><input type="file" id="f" accept=".hbr2" multiple> <div id="st" style="margin-top:6px"><small>Rec dosyalarını seç, gerisini site sayar.</small></div></div>
-    <button id="clearAll" class="dng">⚠️ Tüm Maçları ve İstatistikleri Sil</button>
+<div id="login">
+  <div class="c">
+    <h2>Yönetici girişi</h2>
+    <input type="password" id="pw" placeholder="yönetici şifresi">
+    <button type="button" id="adm">Giriş</button>
+    <p id="lerr" style="color:var(--dng)"></p>
+    <button type="button" id="guest">👀 Ziyaretçi girişi</button>
   </div>
 </div>
+
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+  <h1 style="margin:0">⚽ Haxball İstatistik</h1>
+  <button type="button" id="out">Çıkış / giriş ekranı</button>
+</div>
+
+<div class="c" id="up" hidden>
+  <p style="margin-top:0">🎙️ AI yorumu için Gemini anahtarı: <input type="password" id="key" size="28"> <button type="button" id="ksave">Bu tarayıcıda sakla</button></p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
+    <div><input type="file" id="f" accept=".hbr2" multiple> <div id="st" style="margin-top:6px"><small>Rec dosyalarını seç, gerisini site sayar.</small></div></div>
+    <button type="button" id="clearAll" class="dng">⚠️ Tüm Maçları ve İstatistikleri Sil</button>
+  </div>
+</div>
+
 <div class="nav">
   <div class="tabs">
-    <button id="t1" class="on">🏆 Toplam</button>
-    <button id="t2">📋 Maçlar</button>
-    <button id="t3">👤 Oyuncu Profili</button>
-    <button id="t4">⚖️ Kadro Kur</button>
+    <button type="button" id="t1" class="on">🏆 Toplam</button>
+    <button type="button" id="t2">📋 Maçlar</button>
+    <button type="button" id="t3">👤 Oyuncu Profili</button>
+    <button type="button" id="t4">⚖️ Kadro Kur</button>
   </div>
   <div>
     <select id="period" title="Zaman aralığı">
@@ -71,9 +81,11 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
     </select>
   </div>
 </div>
+
 <div id="v"></div>
 <small>CS: kalecinin gol yemediği maç. Kaleci, takımında en geride duran oyuncu. Kurtarış: kalecinin, kaleye giden şutu çevirmesi; top önleme: aynısını başka oyuncunun yapması. Dengeli Puan = gol×2.5 + asist×2 + kurtarış×1.2 + önleme×0.8 + CS×2.5 + isabetli şut×0.25 + pas×0.1 − kendi kalesine×2.5.</small>
 </main>
+
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyA2B1Gkw2DFVPcyiWb44Nhe0joWz3ZZI7w",
@@ -86,97 +98,4 @@ const firebaseConfig = {
 };
 const ADMIN_EMAIL = "admin@haxball.com";
 </script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
-<script>
-const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const pbtn=(name,prefix='')=>`<button type="button" class="plink" data-prof="${esc(name)}">${prefix}${esc(name)}</button>`;
-const COLS=[['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['sh','İsabetli şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['pt','Puan']];
-let ai=null,db=null,matches={},tab=1,sortKey='pt',macKey='pt',who='',god=false,ed=null,period='all',pool=new Set(),balancedTeams=null;
-
-function openProfile(rawName){
- if(!rawName)return;
- who=String(rawName).trim().toLowerCase();
- ed=null;
- tab=3;
- draw();
- window.scrollTo({top:0,behavior:'smooth'});
-}
-
-function getFilteredMatches(){
- const all=Object.values(matches).sort((a,b)=>String(b.date).localeCompare(a.date)||b.no-a.no);
- if(period==='all')return all;
- const days=period==='week'?7:30;
- const cutoff=Date.now()-days*86400000;
- return all.filter(m=>{
-  const d=String(m.date).match(/(\d{4})-(\d\d)-(\d\d)/);
-  if(!d)return true;
-  const ts=new Date(`${d[1]}-${d[2]}-${d[3]}T00:00:00`).getTime();
-  return ts>=cutoff;
- });
-}
-
-const pts=p=>+((p.g||0)*2.5 + (p.a||0)*2 + (p.sv||0)*1.2 + (p.bl||0)*0.8 + (p.cs||0)*2.5 + (p.sh||0)*0.25 + (p.ps||0)*0.1 - (p.og||0)*2.5).toFixed(2);
-
-function getMatchAwards(m){
- const scored=(m.players||[]).map(p=>({...p,pt:pts(p)})).sort((a,b)=>b.pt-a.pt || b.g-a.g || b.a-a.a);
- const mvp=scored[0]||null;
- const redBest=scored.filter(p=>p.t===1)[0]||null;
- const blueBest=scored.filter(p=>p.t===2)[0]||null;
- return {mvp,redBest,blueBest};
-}
-
-async function parse(bytes,progress){
- const real=Object.getOwnPropertyDescriptor(performance,'now'),q=[],out=[];
- let clock=0,r=null,cur=null,done=false,err=null;
- performance.now=()=>clock;
- try{
- const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,to:0,k:0,cs:0});
- function close(){
-  if(cur&&cur.ticks>1800){const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);
-   for(const t of[1,2]){const gk=list.filter(p=>p.t===t).sort((a,b)=>b.depth/b.ticks-a.depth/a.ticks)[0];
-    if(gk){gk.cs=(t===1?cur.blue:cur.red)===0?1:0;
-     cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.bl--;gk.sv++})}}
-   if(list.some(p=>p.to))out.push({red:cur.red,blue:cur.blue,dk:Math.round(cur.ticks/3600),
-    players:list.map(({ticks,depth,...p})=>p)})}
-  cur=null}
- function sync(){const g=r.gameState;if(!g){close();return null}
-  if(cur&&g.timeElapsed<cur.el-1)close();
-  if(!cur)cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],dead:false};
-  cur.el=g.timeElapsed;return cur}
- function touch(id,kick){
-  if(!sync()||cur.dead)return;const p=r.state.players.find(x=>x.id===id);if(!p||!p.disc||p.team.id===0)return;
-  const s=P(p),l=cur.last[0],fresh=!l||l.n!==s.n||cur.ticks-l.at>15;
-  if(kick)s.k++;
-  if(fresh){s.to++;if(l&&l.n!==s.n&&l.t===s.t)P({name:l.n,team:{id:l.t}}).ps++;}
-  if(cur.threat===s.t)cur.pend.push(s);else if(fresh||kick)cur.shots.push(s);
-  if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);else l.at=cur.ticks}
- function threat(b){for(const g of r.state.stadium.goals){const gx=g.p0.x;if(!b.speed.x)continue;
-   const k=(gx-b.pos.x)/b.speed.x;if(k<=0||k>90)continue;const y=b.pos.y+b.speed.y*k;
-   if(y>Math.min(g.p0.y,g.p1.y)&&y<Math.max(g.p0.y,g.p1.y))return gx<0?1:2}return 0}
- function tick(){
-  if(!sync())return;const g=r.gameState,b=g.physicsState.discs[0];
-  const scorer=g.redScore>cur.red?1:g.blueScore>cur.blue?2:0;
-  if(scorer){cur.red=g.redScore;cur.blue=g.blueScore;const[l,...rest]=cur.last;
-   if(l){let s=l.t===scorer?l:null,i=-1;
-    if(!s&&cur.threatBy&&cur.threatBy.t===scorer){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}
-    if(s){P({name:s.n,team:{id:s.t}}).g++;const as=rest.slice(i+1)[0];
-     if(as&&as.t===scorer&&as.n!==s.n)P({name:as.n,team:{id:as.t}}).a++}
-    else P({name:l.n,team:{id:l.t}}).og++}
-   cur.dead=true;cur.last=[];cur.pend=[];cur.shots=[];cur.threat=0;return}
-  if(cur.dead)return;cur.ticks++;
-  for(const p of r.state.players)if(p.disc&&p.team.id){const s=P(p);s.t=p.team.id;s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x}
-  const th=threat(b);
-  for(const s of cur.pend)if(th!==s.t){s.bl++;cur.saves.push(s.n)}
-  for(const s of cur.shots)if(th&&th!==s.t){s.sh++;cur.threatBy={n:s.n,t:s.t}}
-  cur.pend=[];cur.shots=[];cur.threat=th}
- const resume=()=>{if(cur){cur.dead=false;cur.last=[];cur.threatBy=null}};
-  const safe=f=>(...a)=>{try{f(...a)}catch(e){err=err||e}};
-  const API=abcHaxballAPI(window);
-  r=API.Replay.read(bytes,{
-   onGameTick:safe(tick),onPlayerBallKick:safe(id=>touch(id,true)),
-   on
+<script src="
