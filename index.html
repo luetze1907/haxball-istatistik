@@ -370,15 +370,70 @@ function playGoalReplay(mid, gIdx){
  const ctx=canvas.getContext('2d');
  if(animTimers[mid])clearInterval(animTimers[mid]);
 
+ function playGoalReplay(mid, gIdx){
+ const m=matches[mid];
+ if(!m || !m.goals || !m.goals[gIdx])return;
+ const goal=m.goals[gIdx];
+ const canvas=document.getElementById('cv_'+mid);
+ if(!canvas)return;
+ const ctx=canvas.getContext('2d');
+ if(animTimers[mid])clearInterval(animTimers[mid]);
+
  let maxX=420, maxY=200;
  for(const fr of goal.f){
-  if(Math.abs(fr.b[0])>maxX)maxX=Math.abs(fr.b[0])+40;
-  if(Math.abs(fr.b[1])>maxY)maxY=Math.abs(fr.b[1])+30;
-  for(const pl of fr.p){
-   if(Math.abs(pl[1])>maxX)maxX=Math.abs(pl[1])+40;
-   if(Math.abs(pl[2])>maxY)maxY=Math.abs(pl[2])+30;
+  if(Math.abs(fr.bx)>maxX)maxX=Math.abs(fr.bx)+40;
+  if(Math.abs(fr.by)>maxY)maxY=Math.abs(fr.by)+30;
+  for(let i=0;i<fr.p.length;i+=3){
+   if(Math.abs(fr.p[i+1])>maxX)maxX=Math.abs(fr.p[i+1])+40;
+   if(Math.abs(fr.p[i+2])>maxY)maxY=Math.abs(fr.p[i+2])+30;
   }
  }
+
+ let idx=0;
+ const renderFrame=()=>{
+  const fr=goal.f[idx];
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#3a7d4c';
+  ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,0.45)';
+  ctx.lineWidth=2;
+  ctx.strokeRect(18,12,W-36,H-24);
+  ctx.beginPath();ctx.moveTo(W/2,12);ctx.lineTo(W/2,H-12);ctx.stroke();
+  ctx.beginPath();ctx.arc(W/2,H/2,36,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.25)';
+  ctx.fillRect(4,H/2-34,14,68);
+  ctx.fillRect(W-18,H/2-34,14,68);
+
+  const tx=x=>W/2 + (x/maxX)*(W/2-22);
+  const ty=y=>H/2 + (y/maxY)*(H/2-16);
+
+  for(let i=0;i<fr.p.length;i+=3){
+   ctx.beginPath();
+   ctx.arc(tx(fr.p[i+1]),ty(fr.p[i+2]),9,0,Math.PI*2);
+   ctx.fillStyle=fr.p[i]===1?'#e53935':'#1e88e5';
+   ctx.fill();
+   ctx.strokeStyle='#111';
+   ctx.lineWidth=2;
+   ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(tx(fr.bx),ty(fr.by),5.5,0,Math.PI*2);
+  ctx.fillStyle='#fff';
+  ctx.fill();
+  ctx.strokeStyle='#000';
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+
+  idx++;
+  if(idx>=goal.f.length){
+   clearInterval(animTimers[mid]);
+   delete animTimers[mid];
+  }
+ };
+ renderFrame();
+ animTimers[mid]=setInterval(renderFrame,90);
+}
 
  let idx=0;
  const renderFrame=()=>{
