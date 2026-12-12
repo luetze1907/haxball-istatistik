@@ -181,7 +181,7 @@ function getFilteredMatches(){
  });
 }
 
-const pts=p=>+((p.g||0)*2.5 + (p.a||0)*2 + (p.sv||0)*1.2 + (p.bl||0)*0.8 + (p.cs||0)*2.5 + (p.cl||0)*1.0 + (p.sh||0)*0.25 + (p.ps||0)*0.1 - (p.og||0)*2.5).toFixed(2);
+const pts=p=>+Math.min(10,Math.max(1,5.0 + (p.g||0)*1.2 + (p.a||0)*0.9 + (p.sv||0)*0.35 + (p.bl||0)*0.3 + (p.cs||0)*0.8 + (p.cl||0)*0.5 + (p.sh||0)*0.12 + (p.ps||0)*0.015 + (p.to||0)*0.008 - (p.og||0)*1.5)).toFixed(1);
 
 function getMatchAwards(m){
  const scored=(m.players||[]).map(p=>({...p,pt:pts(p)})).sort((a,b)=>b.pt-a.pt || b.g-a.g || b.a-a.a);
