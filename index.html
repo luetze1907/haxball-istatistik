@@ -269,8 +269,8 @@ async function parse(bytes,progress){
   if(cur.dead)return;cur.ticks++;
   if(cur.ticks%6===0){
    const pls=[];
-   for(const p of r.state.players)if(p.disc&&p.team.id)pls.push([p.team.id,Math.round(p.disc.pos.x),Math.round(p.disc.pos.y)]);
-   cur.buf.push({b:[Math.round(b.pos.x),Math.round(b.pos.y)],p:pls});
+   for(const p of r.state.players)if(p.disc&&p.team.id)pls.push(p.team.id,Math.round(p.disc.pos.x),Math.round(p.disc.pos.y));
+   cur.buf.push({bx:Math.round(b.pos.x),by:Math.round(b.pos.y),p:pls});
    if(cur.buf.length>45)cur.buf.shift();
   }
   for(const p of r.state.players)if(p.disc&&p.team.id){
