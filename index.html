@@ -39,6 +39,8 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
 .statbox small{display:block;margin-bottom:3px}
 .recbox{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:10px 12px}
 .recbox small{display:block;margin-bottom:2px}
+.shamebox{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--dng);border-radius:8px;padding:10px 12px}
+.shamebox small{display:block;margin-bottom:2px}
 .awards{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .award{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
 .award.mvp{border-color:var(--gold)}
@@ -47,6 +49,8 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
 .aibox{background:var(--card2);border-left:3px solid var(--acc);border-radius:6px;padding:10px 12px;margin:10px 0;white-space:pre-wrap;line-height:1.5}
 .vsbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 .vswin{color:var(--acc);font-weight:700}
+.replaybox{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.pitch{width:100%;max-width:460px;height:auto;border-radius:8px;border:2px solid #2d5a3c;background:#3a7d4c;display:block;margin-top:8px}
 </style></head><body><main>
 <div id="login">
   <div class="c">
@@ -61,9 +65,6 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
 <script>
 document.getElementById('guest').onclick = function() {
   document.getElementById('login').hidden = true;
-};
-document.getElementById('out').onclick = function() {
-  document.getElementById('login').hidden = false;
 };
 </script>
 
@@ -87,7 +88,7 @@ document.getElementById('out').onclick = function() {
     <button type="button" id="t3">👤 Oyuncu Profili</button>
     <button type="button" id="t4">⚖️ Kadro Kur</button>
     <button type="button" id="t5">⚔️ 1v1 VS</button>
-    <button type="button" id="t6">🏛️ Rekorlar</button>
+    <button type="button" id="t6">🏛️ Rekorlar & Geyik</button>
   </div>
   <div>
     <select id="period" title="Zaman aralığı">
@@ -127,10 +128,34 @@ const NL=String.fromCharCode(10);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pbtn=(name,prefix='')=>'<button type="button" class="plink" data-prof="'+esc(name)+'">'+prefix+esc(name)+'</button>';
 const COLS=[['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['cl','Clutch'],['sh','İsabetli şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['pt','Puan']];
-let ai=null,db=null,auth=null,matches={},tab=1,sortKey='pt',macKey='pt',who='',vsA='',vsB='',god=false,ed=null,period='all',pool=new Set(),balancedTeams=null;
+let ai=null,db=null,auth=null,matches={},tab=1,sortKey='pt',macKey='pt',who='',vsA='',vsB='',god=false,ed=null,period='all',pool=new Set(),balancedTeams=null,animTimers={},speakingMid='';
 
 $('guest').onclick=()=>{$('login').hidden=true;draw()};
-$('out').onclick=async()=>{if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false};
+$('out').onclick=async()=>{stopSpeech();if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false};
+
+function stopSpeech(){
+ if('speechSynthesis' in window)window.speechSynthesis.cancel();
+ speakingMid='';
+}
+
+function toggleSpeech(mid, btn){
+ if(!('speechSynthesis' in window)){alert('Tarayıcın sesli okumayı desteklemiyor.');return;}
+ const m=matches[mid];if(!m || !m.yorum)return;
+ if(speakingMid===mid){
+  stopSpeech();
+  btn.textContent='🔊 Özeti Dinle';
+  return;
+ }
+ stopSpeech();
+ const utter=new SpeechSynthesisUtterance(m.yorum);
+ utter.lang='tr-TR';
+ utter.rate=1.05;
+ speakingMid=mid;
+ btn.textContent='⏹️ Okumayı Durdur';
+ utter.onend=()=>{speakingMid='';btn.textContent='🔊 Özeti Dinle';};
+ utter.onerror=()=>{speakingMid='';btn.textContent='🔊 Özeti Dinle';};
+ window.speechSynthesis.speak(utter);
+}
 
 function openProfile(rawName){
  if(!rawName)return;
@@ -177,11 +202,12 @@ async function parse(bytes,progress){
     if(gk){gk.cs=(t===1?cur.blue:cur.red)===0?1:0;
      cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.bl--;gk.sv++})}}
    if(list.some(p=>p.to))out.push({red:cur.red,blue:cur.blue,dk:Math.round(cur.ticks/3600),
+    goals:cur.goals||[],
     players:list.map(({ticks,depth,...p})=>p)})}
   cur=null}
  function sync(){const g=r.gameState;if(!g){close();return null}
   if(cur&&g.timeElapsed<cur.el-1)close();
-  if(!cur)cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],dead:false};
+  if(!cur)cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],dead:false,buf:[],goals:[]};
   cur.el=g.timeElapsed;return cur}
  function touch(id,kick){
   if(!sync()||cur.dead)return;const p=r.state.players.find(x=>x.id===id);if(!p||!p.disc||p.team.id===0)return;
@@ -207,24 +233,47 @@ async function parse(bytes,progress){
     (scorer===2 && cur.blue>=cur.red && prevB<=prevR)
    );
    const[l,...rest]=cur.last;
+   let scorerName='Bilinmiyor', isOwnGoal=false;
    if(l){let s=l.t===scorer?l:null,i=-1;
     if(!s&&cur.threatBy&&cur.threatBy.t===scorer){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}
     if(s){
+     scorerName=s.n;
      const sp=P({name:s.n,team:{id:s.t}});
      sp.g++;
      if(isClutchGoal)sp.cl++;
      const as=rest.slice(i+1)[0];
      if(as&&as.t===scorer&&as.n!==s.n)P({name:as.n,team:{id:as.t}}).a++;
     }
-    else P({name:l.n,team:{id:l.t}}).og++}
+    else{
+     scorerName=l.n;isOwnGoal=true;
+     P({name:l.n,team:{id:l.t}}).og++;
+    }
+   }
+   if(cur.goals.length<12 && cur.buf.length>3){
+    cur.goals.push({
+     t:scorer,
+     by:scorerName,
+     og:isOwnGoal,
+     sec:Math.round(g.timeElapsed||0),
+     score:cur.red+'-'+cur.blue,
+     f:cur.buf.slice(-36)
+    });
+   }
+   cur.buf=[];
    cur.dead=true;cur.last=[];cur.pend=[];cur.shots=[];cur.threat=0;return}
   if(cur.dead)return;cur.ticks++;
+  if(cur.ticks%6===0){
+   const pls=[];
+   for(const p of r.state.players)if(p.disc&&p.team.id)pls.push([p.team.id,Math.round(p.disc.pos.x),Math.round(p.disc.pos.y)]);
+   cur.buf.push({b:[Math.round(b.pos.x),Math.round(b.pos.y)],p:pls});
+   if(cur.buf.length>45)cur.buf.shift();
+  }
   for(const p of r.state.players)if(p.disc&&p.team.id){const s=P(p);s.t=p.team.id;s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x}
   const th=threat(b);
   for(const s of cur.pend)if(th!==s.t){s.bl++;cur.saves.push(s.n)}
   for(const s of cur.shots)if(th&&th!==s.t){s.sh++;cur.threatBy={n:s.n,t:s.t}}
   cur.pend=[];cur.shots=[];cur.threat=th}
- const resume=()=>{if(cur){cur.dead=false;cur.last=[];cur.threatBy=null}};
+ const resume=()=>{if(cur){cur.dead=false;cur.last=[];cur.threatBy=null;cur.buf=[]}};
   const safe=f=>(...a)=>{try{f(...a)}catch(e){err=err||e}};
   const API=abcHaxballAPI(window);
   r=API.Replay.read(bytes,{
@@ -286,6 +335,71 @@ async function comment(id){
   if(db)await db.collection('matches').doc(id).set({...m})
  }catch(x){say('AI yorumu alınamadı ya da kaydedilemedi: '+x.message)}}
 
+function playGoalReplay(mid, gIdx){
+ const m=matches[mid];
+ if(!m || !m.goals || !m.goals[gIdx])return;
+ const goal=m.goals[gIdx];
+ const canvas=document.getElementById('cv_'+mid);
+ if(!canvas)return;
+ const ctx=canvas.getContext('2d');
+ if(animTimers[mid])clearInterval(animTimers[mid]);
+
+ let maxX=420, maxY=200;
+ for(const fr of goal.f){
+  if(Math.abs(fr.b[0])>maxX)maxX=Math.abs(fr.b[0])+40;
+  if(Math.abs(fr.b[1])>maxY)maxY=Math.abs(fr.b[1])+30;
+  for(const pl of fr.p){
+   if(Math.abs(pl[1])>maxX)maxX=Math.abs(pl[1])+40;
+   if(Math.abs(pl[2])>maxY)maxY=Math.abs(pl[2])+30;
+  }
+ }
+
+ let idx=0;
+ const renderFrame=()=>{
+  const fr=goal.f[idx];
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#3a7d4c';
+  ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,0.45)';
+  ctx.lineWidth=2;
+  ctx.strokeRect(18,12,W-36,H-24);
+  ctx.beginPath();ctx.moveTo(W/2,12);ctx.lineTo(W/2,H-12);ctx.stroke();
+  ctx.beginPath();ctx.arc(W/2,H/2,36,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.25)';
+  ctx.fillRect(4,H/2-34,14,68);
+  ctx.fillRect(W-18,H/2-34,14,68);
+
+  const tx=x=>W/2 + (x/maxX)*(W/2-22);
+  const ty=y=>H/2 + (y/maxY)*(H/2-16);
+
+  for(const pl of fr.p){
+   ctx.beginPath();
+   ctx.arc(tx(pl[1]),ty(pl[2]),9,0,Math.PI*2);
+   ctx.fillStyle=pl[0]===1?'#e53935':'#1e88e5';
+   ctx.fill();
+   ctx.strokeStyle='#111';
+   ctx.lineWidth=2;
+   ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(tx(fr.b[0]),ty(fr.b[1]),5.5,0,Math.PI*2);
+  ctx.fillStyle='#fff';
+  ctx.fill();
+  ctx.strokeStyle='#000';
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+
+  idx++;
+  if(idx>=goal.f.length){
+   clearInterval(animTimers[mid]);
+   delete animTimers[mid];
+  }
+ };
+ renderFrame();
+ animTimers[mid]=setInterval(renderFrame,90);
+}
+
 function fmtNum(v){return typeof v==='number' && !Number.isInteger(v) ? v.toFixed(1) : esc(v);}
 
 function table(rows,key){
@@ -302,12 +416,19 @@ function totals(all){
   const mvpKey=aw.mvp?aw.mvp.n.trim().toLowerCase():'';
   const redKey=aw.redBest?aw.redBest.n.trim().toLowerCase():'';
   const blueKey=aw.blueBest?aw.blueBest.n.trim().toLowerCase():'';
-  for(const p of m.players){
+  const list=m.players||[];
+  const gks={};
+  for(const tId of[1,2]){
+   const cand=list.filter(x=>x.t===tId).sort((a,b)=>((b.sv||0)+(b.cs||0)*5)-((a.sv||0)+(a.cs||0)*5))[0];
+   if(cand)gks[cand.n.trim().toLowerCase()]=true;
+  }
+  for(const p of list){
    const k=p.n.trim().toLowerCase();
-   const t=T[k]||(T[k]={n:p.n,...Object.fromEntries(COLS.map(c=>[c[0],0])),teamBest:0});
+   const t=T[k]||(T[k]={n:p.n,...Object.fromEntries(COLS.map(c=>[c[0],0])),teamBest:0,ga:0,gkM:0});
    for(const[c]of COLS)if(c in p)t[c]+=+p[c]||0;
    t.m++;
    t.w+=(p.t===1?m.red>m.blue:m.blue>m.red)?1:0;
+   if(gks[k]){t.gkM++;t.ga+=(p.t===1?(+m.blue||0):(+m.red||0));}
    if(k===mvpKey)t.mvp++;
    if(k===redKey || k===blueKey)t.teamBest++;
    t.pt=+(t.pt+pts(p)).toFixed(2);
@@ -542,9 +663,27 @@ function recordsHall(all){
   ['⭐ En Çok MVP Olan', (topMvp&&topMvp.mvp>0)?pbtn(topMvp.n)+' — <b>'+topMvp.mvp+' Kez Maçın Adamı</b>':'-', 'Tüm maçlar toplamı']
  ];
 
+ const kazma=[...list].filter(x=>x.sh>=3).sort((a,b)=>(a.g/Math.max(1,a.sh))-(b.g/Math.max(1,b.sh)) || b.sh-a.sh)[0];
+ const hayalet=[...list].sort((a,b)=>(a.to/Math.max(1,a.m))-(b.to/Math.max(1,b.m)))[0];
+ const topOg=[...list].filter(x=>x.og>0).sort((a,b)=>b.og-a.og)[0];
+ const bencil=[...list].filter(x=>x.to>=10).sort((a,b)=>(a.ps/Math.max(1,a.to))-(b.ps/Math.max(1,b.to)))[0];
+ const kova=[...list].filter(x=>x.gkM>=1).sort((a,b)=>(b.ga/Math.max(1,b.gkM))-(a.ga/Math.max(1,a.gkM)))[0];
+
+ const shames=[
+  ['🪨 Kazma Ödülü (Şut/Gol)', kazma?pbtn(kazma.n)+' — <b>'+kazma.sh+' şutta '+kazma.g+' gol</b>':'Veri yetersiz', 'Kaleyi dövüp gol atamayan bitirici'],
+  ['👻 Hayalet Ödülü', hayalet?pbtn(hayalet.n)+' — <b>Maç başı '+(hayalet.to/Math.max(1,hayalet.m)).toFixed(1)+' temas</b>':'Veri yetersiz', 'Sahada varlığıyla yokluğu bir olan'],
+  ['🧿 Kendi Kalesine Kralı', topOg?pbtn(topOg.n)+' — <b>'+topOg.og+' Kendi Kalesine</b>':'Henüz kendi kalesine gol yok', 'Rakip forvetlerin gizli kahramanı'],
+  ['🧱 Top Geveleyen (Pas Fakiri)', bencil?pbtn(bencil.n)+' — <b>%'+Math.round((bencil.ps/Math.max(1,bencil.to))*100)+' pas oranı</b>':'Veri yetersiz', 'Topu ayağına alıp kimseye vermeyen'],
+  ['🥅 Kova Ödülü (Kalede)', kova?pbtn(kova.n)+' — <b>Maç başı '+(kova.ga/Math.max(1,kova.gkM)).toFixed(1)+' gol yedi</b>':'Veri yetersiz', 'Kaleye geçtiğinde fileleri havalandıran']
+ ];
+
  return '<div class="c"><b>🏛️ Halı Saha Rekorlar Odası</b><p><small>Seçili zaman aralığındaki tüm maçlar taranarak otomatik hesaplanan zirve performanslar.</small></p>' +
   '<div class="grid3">' +
   cards.map(([title,val,sub])=>'<div class="recbox"><small>'+title+'</small><div style="font-size:15px;margin:3px 0">'+val+'</div><small>'+esc(sub)+'</small></div>').join('') +
+  '</div></div>' +
+  '<div class="c"><b>🤡 Utanç Duvarı & Geyik İstatistikleri</b><p><small>Grubun haftalık makara ve sataşma malzemeleri (kızmak yok).</small></p>' +
+  '<div class="grid3">' +
+  shames.map(([title,val,sub])=>'<div class="shamebox"><small>'+title+'</small><div style="font-size:15px;margin:3px 0">'+val+'</div><small>'+esc(sub)+'</small></div>').join('') +
   '</div></div>';
 }
 
@@ -677,6 +816,8 @@ function copyMatchSummary(mid, btn){
 }
 
 function draw(){if(ed)return;
+ Object.values(animTimers).forEach(clearInterval);
+ animTimers={};
  const all=getFilteredMatches();
  [1,2,3,4,5,6].forEach(i=>$('t'+i).className=tab===i?'on':'');
 
@@ -693,7 +834,8 @@ function draw(){if(ed)return;
   return;
  }
  $('v').innerHTML=all.map(m=>{
-  const mid = esc(Object.keys(matches).find(k=>matches[k]===m));
+  const rawMid = Object.keys(matches).find(k=>matches[k]===m);
+  const mid = esc(rawMid);
   const aw = getMatchAwards(m);
   const awardsHtml = '<div class="awards">' +
    (aw.mvp?'<div class="award mvp">⭐ <b>Maçın Adamı:</b> '+pbtn(aw.mvp.n)+' ('+aw.mvp.pt.toFixed(1)+' pt)</div>':'') +
@@ -701,9 +843,21 @@ function draw(){if(ed)return;
    (aw.blueBest?'<div class="award">🔵 <b>Mavinin En İyisi:</b> '+pbtn(aw.blueBest.n)+' ('+aw.blueBest.pt.toFixed(1)+' pt)</div>':'') +
   '</div>';
   const teamsHtml=[1,2].map(t=>{const l=m.players.filter(p=>p.t===t).map(p=>({...p,pt:pts(p)}));return '<p>'+(t===1?'🔴':'🔵')+'</p>'+table(l,macKey)}).join('');
+
+  let replayHtml='';
+  if(m.goals && m.goals.length){
+   const gBtns=m.goals.map((g,gi)=>{
+    const mn=Math.floor(g.sec/60)+':'+String(g.sec%60).padStart(2,'0');
+    const tag=(g.t===1?'🔴':'🔵')+' '+esc(g.score)+' '+esc(g.by)+(g.og?' (KK)':'')+' ['+mn+']';
+    return '<button type="button" data-playgoal="'+mid+'" data-gidx="'+gi+'" style="font-size:12px;padding:4px 8px">▶️ '+tag+'</button>';
+   }).join(' ');
+   replayHtml='<div class="replaybox"><b>🎬 2D Gol Tekrarları ('+m.goals.length+')</b> <small>(İzlemek için gole tıkla)</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+gBtns+'</div><canvas id="cv_'+mid+'" class="pitch" width="460" height="220" hidden></canvas></div>';
+  }
+
   const aiHtml=m.yorum?'<div class="aibox">🎙️ <b>AI Maç Analizi & Oyuncu Karnesi</b>'+NL+NL+esc(m.yorum)+'</div>':(ai?'<p><button type="button" data-ai="'+mid+'">🎙️ Detaylı AI Yorumu Yazdır</button></p>':'');
-  const btnsHtml='<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-copy="'+mid+'">📋 Özeti Kopyala</button>'+(god?'<button type="button" data-ed="'+mid+'">✏️ Düzenle</button><button type="button" data-qdel="'+mid+'" class="dng">🗑️ Maçı Sil</button>':'')+(god&&m.yorum&&ai?'<button type="button" data-ai="'+mid+'">🔄 AI Yorumunu Yenile</button>':'')+'</p>';
-  return '<div class="c"><b>Kırmızı '+Number(m.red)+' – '+Number(m.blue)+' Mavi</b> <small>'+esc(m.date)+' · '+Number(m.dk)+' dk</small>'+awardsHtml+teamsHtml+aiHtml+btnsHtml+'</div>';
+  const ttsBtn=m.yorum?'<button type="button" data-tts="'+mid+'">'+(speakingMid===rawMid?'⏹️ Okumayı Durdur':'🔊 Özeti Dinle')+'</button>':'';
+  const btnsHtml='<p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-copy="'+mid+'">📋 Özeti Kopyala</button>'+ttsBtn+(god?'<button type="button" data-ed="'+mid+'">✏️ Düzenle</button><button type="button" data-qdel="'+mid+'" class="dng">🗑️ Maçı Sil</button>':'')+(god&&m.yorum&&ai?'<button type="button" data-ai="'+mid+'">🔄 AI Yorumunu Yenile</button>':'')+'</p>';
+  return '<div class="c"><b>Kırmızı '+Number(m.red)+' – '+Number(m.blue)+' Mavi</b> <small>'+esc(m.date)+' · '+Number(m.dk)+' dk</small>'+awardsHtml+teamsHtml+replayHtml+aiHtml+btnsHtml+'</div>';
  }).join('');
 }
 
@@ -723,6 +877,15 @@ $('v').onchange=e=>{
 $('v').onclick=e=>{
  const profEl=e.target.closest('[data-prof]');
  if(profEl){openProfile(profEl.dataset.prof);return;}
+ const playEl=e.target.closest('[data-playgoal]');
+ if(playEl){
+  const mid=playEl.dataset.playgoal;
+  const gidx=Number(playEl.dataset.gidx);
+  const cv=document.getElementById('cv_'+mid);
+  if(cv)cv.hidden=false;
+  playGoalReplay(mid,gidx);
+  return;
+ }
  const poolEl=e.target.closest('[data-pool]');
  if(poolEl){
   const k=poolEl.dataset.pool;
@@ -745,6 +908,7 @@ $('v').onclick=e=>{
   return;
  }
  const b=e.target.dataset;
+ if(b.tts){toggleSpeech(b.tts,e.target);return;}
  if(b.copy){copyMatchSummary(b.copy,e.target);return;}
  if(god&&(b.ed||b.save||b.cancel||b.del||b.qdel||b.ren))return godClick(e.target);
  if(e.target.dataset.ai)return comment(e.target.dataset.ai);
