@@ -98,4 +98,65 @@ const firebaseConfig = {
 };
 const ADMIN_EMAIL = "admin@haxball.com";
 </script>
-<script src="
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
+
+<script>
+const $=id=>document.getElementById(id);
+const NL=String.fromCharCode(10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pbtn=(name,prefix='')=>'<button type="button" class="plink" data-prof="'+esc(name)+'">'+prefix+esc(name)+'</button>';
+const COLS=[['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['sh','İsabetli şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['pt','Puan']];
+let ai=null,db=null,auth=null,matches={},tab=1,sortKey='pt',macKey='pt',who='',god=false,ed=null,period='all',pool=new Set(),balancedTeams=null;
+
+$('guest').onclick=()=>{$('login').hidden=true;draw()};
+$('out').onclick=async()=>{if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false};
+
+function openProfile(rawName){
+ if(!rawName)return;
+ who=String(rawName).trim().toLowerCase();
+ ed=null;
+ tab=3;
+ draw();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function getFilteredMatches(){
+ const all=Object.values(matches).sort((a,b)=>String(b.date).localeCompare(a.date)||b.no-a.no);
+ if(period==='all')return all;
+ const days=period==='week'?7:30;
+ const cutoff=Date.now()-days*86400000;
+ return all.filter(m=>{
+  const d=String(m.date).match(/(\d{4})-(\d\d)-(\d\d)/);
+  if(!d)return true;
+  const ts=new Date(d[1]+'-'+d[2]+'-'+d[3]+'T00:00:00').getTime();
+  return ts>=cutoff;
+ });
+}
+
+const pts=p=>+((p.g||0)*2.5 + (p.a||0)*2 + (p.sv||0)*1.2 + (p.bl||0)*0.8 + (p.cs||0)*2.5 + (p.sh||0)*0.25 + (p.ps||0)*0.1 - (p.og||0)*2.5).toFixed(2);
+
+function getMatchAwards(m){
+ const scored=(m.players||[]).map(p=>({...p,pt:pts(p)})).sort((a,b)=>b.pt-a.pt || b.g-a.g || b.a-a.a);
+ return {
+  mvp: scored[0]||null,
+  redBest: scored.filter(p=>p.t===1)[0]||null,
+  blueBest: scored.filter(p=>p.t===2)[0]||null
+ };
+}
+
+async function parse(bytes,progress){
+ const real=Object.getOwnPropertyDescriptor(performance,'now'),q=[],out=[];
+ let clock=0,r=null,cur=null,done=false,err=null;
+ performance.now=()=>clock;
+ try{
+ const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,to:0,k:0,cs:0});
+ function close(){
+  if(cur&&cur.ticks>1800){const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);
+   for(const t of[1,2]){const gk=list.filter(p=>p.t===t).sort((a,b)=>b.depth/b.ticks-a.depth/a.ticks)[0];
+    if(gk){gk.cs=(t===1?cur.blue:cur.red)===0?1:0;
+     cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.
