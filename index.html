@@ -1,3 +1,4 @@
+HTML
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Halı Saha Haxball İstatistik</title>
@@ -154,7 +155,7 @@ function drawSide(){
 }
 
 function tbl(rows,key,isM){const s=[...rows].sort((a,b)=>(b[key]||0)-(a[key]||0));let h='<table><thead><tr><th>Oyuncu</th>';for(const[k,l]of COLS){if(isM&&(k==='m'||k==='w'||k==='mvp'))continue;h+='<th data-'+(isM?'ms':'s')+'="'+k+'">'+l+(key===k?' ▼':'')+'</th>'}h+='</tr></thead><tbody>';for(const r of s){h+='<tr><td>'+pbtn(r.n)+'</td>';for(const[k]of COLS){if(isM&&(k==='m'||k==='w'||k==='mvp'))continue;h+='<td>'+(r[k]||0)+'</td>'}h+='</tr>'}return h+'</tbody></table>'}
-async function askAI(pr,id){if(!ai){alert('Gemini API key gir!');return}const el=$(id);if(el)el.innerHTML='<div class="aibox">🎙️ Yorum hazırlanıyor...</div>';try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key='+encodeURIComponent(ai),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:pr}]}]})});const d=await r.json();if(d.error)throw new Error(d.error.message);const t=d?.candidates?.[0]?.content?.parts?.[0]?.text||'Yorum yok.';aiC[id]=t;if(el)el.innerHTML='<div class="aibox">'+esc(t)+'</div>'}catch(e){if(el)el.innerHTML='<div class="aibox" style="border-color:var(--dng)">Hata: '+esc(e.message)+'</div>'}}
+async function askAI(pr,id){if(!ai){alert('Gemini API key gir!');return}const el=$(id);if(el)el.innerHTML='<div class="aibox">🎙️ Yorum hazırlanıyor...</div>';try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(ai),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:pr}]}]})});const d=await r.json();if(d.error)throw new Error(d.error.message);const t=d?.candidates?.[0]?.content?.parts?.[0]?.text||'Yorum yok.';aiC[id]=t;if(el)el.innerHTML='<div class="aibox">'+esc(t)+'</div>'}catch(e){if(el)el.innerHTML='<div class="aibox" style="border-color:var(--dng)">Hata: '+esc(e.message)+'</div>'}}
 
 function draw(){
   drawSide();const list=getM(),ag=agg(list),v=$('v');
