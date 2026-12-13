@@ -52,6 +52,7 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
       <h1 style="margin:0">⚽ Haxball İstatistik</h1>
       <button type="button" id="out">Çıkış / giriş ekranı</button>
     </div>
+    <div id="dbErr" style="color:var(--dng);font-weight:600;margin-top:6px"></div>
     <div class="c" id="up" hidden>
       <div style="margin-bottom:8px">🎙️ Gemini Key: <input type="password" id="key" size="22"> <button type="button" id="ksave">Sakla</button>
       🛡️ reCAPTCHA Key: <input type="text" id="rck" size="22" placeholder="opsiyonel"> <button type="button" id="rcsave">Kaydet</button></div>
@@ -87,7 +88,7 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 </div>
 
 <script>
-const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pbtn=n=>'<button type="button" class="plink" data-prof="'+esc(n)+'">'+esc(n)+'</button>';
 const COLS=[['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['cl','Clutch'],['sh','Şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['pt','Puan']];
 let ai=localStorage.getItem('gem_key')||'',rcKey=localStorage.getItem('rc_key')||'',db=null,auth=null,matches={},notes=[],tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,aiC={},ans={l:0,n:0},wId={l:null,n:null};
@@ -98,9 +99,21 @@ function initCap(){if(rcKey){window.onRcLoad=()=>{try{if(wId.l===null){$('lcap')
 function chkCap(s){if(god)return true;if(rcKey&&window.grecaptcha&&wId[s]!==null){const r=grecaptcha.getResponse(wId[s]);if(!r)return false;grecaptcha.reset(wId[s]);return true}const i=$('ci_'+s);if(!i)return true;const ok=i.value.trim()!==''&&Number(i.value)===ans[s];if(!ok)genCap(s,s==='l'?'lcap':'ncap');return ok}
 
 const pts=p=>+((p.g||0)*2.5+(p.a||0)*2+(p.sv||0)*1.2+(p.bl||0)*0.8+(p.cs||0)*2.5+(p.cl||0)+(p.sh||0)*0.25+(p.ps||0)*0.1-(p.og||0)*2.5).toFixed(2);
-function getM(){const all=Object.values(matches).sort((a,b)=>String(b.date).localeCompare(a.date)||(b.no||0)-(a.no||0));if(period==='all')return all;const cut=Date.now()-(period==='week'?7:30)*864e5;return all.filter(m=>{const d=String(m.date).match(/(\d{4})-(\d\d)-(\d\d)/);return!d||new Date(d[1]+'-'+d[2]+'-'+d[3]).getTime()>=cut})}
+function getM(){
+  const all=Object.values(matches).sort((a,b)=>(Number(b.no)||0)-(Number(a.no)||0)||String(b.id).localeCompare(String(a.id)));
+  if(period==='all')return all;
+  const cut=Date.now()-(period==='week'?7:30)*864e5;
+  return all.filter(m=>{
+    const s=String(m.date||'');
+    const iso=s.match(/(\d{4})-(\d\d)-(\d\d)/);
+    if(iso)return new Date(iso[1]+'-'+iso[2]+'-'+iso[3]).getTime()>=cut;
+    const tr=s.match(/(\d{1,2})\.(\d{1,2})/);
+    if(tr)return new Date(new Date().getFullYear(),Number(tr[2])-1,Number(tr[1])).getTime()>=cut;
+    return true;
+  });
+}
 function awards(m){const sc=(m.players||[]).map(p=>({...p,pt:pts(p)})).sort((a,b)=>b.pt-a.pt||b.g-a.g);return{mvp:sc[0],r:sc.filter(p=>p.t===1)[0],b:sc.filter(p=>p.t===2)[0]}}
-function agg(list){const mp={};for(const m of list){const aw=awards(m),wt=m.red>m.blue?1:m.blue>m.red?2:0;for(const p of(m.players||[])){const k=String(p.n).trim().toLowerCase();if(!mp[k])mp[k]={key:k,n:p.n,m:0,g:0,a:0,sv:0,bl:0,cs:0,cl:0,sh:0,ps:0,to:0,k:0,og:0,w:0,mvp:0,pt:0};const u=mp[k];u.n=p.n;u.m++;for(const f of['g','a','sv','bl','cs','cl','sh','ps','to','k','og'])u[f]+=(p[f]||0);if(wt&&p.t===wt)u.w++;if(aw.mvp&&String(aw.mvp.n).trim().toLowerCase()===k)u.mvp++;u.pt=+(u.pt+pts(p)).toFixed(2)}}return Object.values(mp)}
+function agg(list){const mp={};for(const m of list){const aw=awards(m),wt=(m.red||0)>(m.blue||0)?1:(m.blue||0)>(m.red||0)?2:0;for(const p of(m.players||[])){if(!p||!p.n)continue;const k=String(p.n).trim().toLowerCase();if(!mp[k])mp[k]={key:k,n:p.n,m:0,g:0,a:0,sv:0,bl:0,cs:0,cl:0,sh:0,ps:0,to:0,k:0,og:0,w:0,mvp:0,pt:0};const u=mp[k];u.n=p.n;u.m++;for(const f of['g','a','sv','bl','cs','cl','sh','ps','to','k','og'])u[f]+=(p[f]||0);if(wt&&p.t===wt)u.w++;if(aw.mvp&&String(aw.mvp.n).trim().toLowerCase()===k)u.mvp++;u.pt=+(u.pt+pts(p)).toFixed(2)}}return Object.values(mp)}
 
 function drawSide(){
   const ag=agg(getM()),pb=$('pulse');
@@ -115,7 +128,7 @@ async function askAI(pr,id){if(!ai){alert('Gemini API key gir!');return}const el
 
 function draw(){
   drawSide();const list=getM(),ag=agg(list),v=$('v');
-  if(tab===1){v.innerHTML=ag.length?'<div class="c"><h3 style="margin-top:0">🏆 Genel Puan Durumu</h3>'+tbl(ag,sKey,false)+'</div>':'<div class="c">Henüz maç yok. Yönetici girişiyle .hbr2 yükleyin.</div>'}
+  if(tab===1){v.innerHTML=ag.length?'<div class="c"><h3 style="margin-top:0">🏆 Genel Puan Durumu</h3>'+tbl(ag,sKey,false)+'</div>':'<div class="c">Henüz maç yok veya veritabanından okuma izni bekleniyor.</div>'}
   else if(tab===2){
     if(!list.length){v.innerHTML='<div class="c">Bu aralıkta maç yok.</div>';return}
     const tg=list.reduce((s,m)=>s+(m.red||0)+(m.blue||0),0),tp=[...ag].sort((a,b)=>b.pt-a.pt)[0],tgol=[...ag].sort((a,b)=>b.g-a.g)[0];
@@ -125,10 +138,10 @@ function draw(){
       +'<div class="statbox"><small>Dönem Yıldızı</small><b>'+(tp?pbtn(tp.n)+' ('+tp.pt+' pt)':'-')+'</b></div>'
       +'<div class="statbox"><small>Gol Kralı</small><b>'+(tgol?pbtn(tgol.n)+' ('+tgol.g+'G)':'-')+'</b></div></div>'
       +'<button type="button" id="aiGen">🎙️ Genel Özet AI Yorumu</button><div id="aiGenOut">'+(aiC.aiGenOut?'<div class="aibox">'+esc(aiC.aiGenOut)+'</div>':'')+'</div></div>';
-    const chr=[...list].reverse(),nm={};chr.forEach((m,i)=>nm[m.id]=i+1);
+    const chr=[...list].reverse(),nm={};chr.forEach((m,i)=>nm[m.id]=m.no||i+1);
     for(const m of list){
       const n=nm[m.id],aw=awards(m),rp=(m.players||[]).filter(p=>p.t===1).map(p=>({...p,pt:pts(p)})),bp=(m.players||[]).filter(p=>p.t===2).map(p=>({...p,pt:pts(p)}));
-      h+='<div class="mcard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div><span class="mnum">'+n+'. Maç</span><b>Kırmızı '+m.red+' - '+m.blue+' Mavi</b> <small>('+esc(m.date||'')+' · '+(m.dk||0)+' dk)</small></div>'+(god?'<button type="button" class="dng" data-del="'+esc(m.id)+'">Sil</button>':'')+'</div>'
+      h+='<div class="mcard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div><span class="mnum">'+n+'. Maç</span><b>Kırmızı '+(m.red||0)+' - '+(m.blue||0)+' Mavi</b> <small>('+esc(m.date||'')+' · '+(m.dk||0)+' dk)</small></div>'+(god?'<button type="button" class="dng" data-del="'+esc(m.id)+'">Sil</button>':'')+'</div>'
         +'<div class="awards">'+(aw.mvp?'<div class="award mvp">⭐ <b>MVP:</b> '+pbtn(aw.mvp.n)+' ('+aw.mvp.pt+')</div>':'')+(aw.r?'<div class="award">🔴 <b>Kırmızı:</b> '+pbtn(aw.r.n)+' ('+aw.r.pt+')</div>':'')+(aw.b?'<div class="award">🔵 <b>Mavi:</b> '+pbtn(aw.b.n)+' ('+aw.b.pt+')</div>':'')+'</div>'
         +'<div class="tlbl t1">🔴 KIRMIZI</div>'+tbl(rp,mKey,true)+'<div class="tlbl t2">🔵 MAVİ</div>'+tbl(bp,mKey,true)
         +'<button type="button" class="aiM" data-mid="'+esc(m.id)+'" data-mn="'+n+'">🎙️ '+n+'. Maç Yorumu</button><div id="ai_'+esc(m.id)+'">'+(aiC['ai_'+m.id]?'<div class="aibox">'+esc(aiC['ai_'+m.id])+'</div>':'')+'</div></div>';
@@ -166,37 +179,4 @@ function draw(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button,[data-prof],[data-s],[data-ms],[data-del],[data-dn],[data-pool],[data-rcap]');if(!b)return;
   if(b.id==='guest'){if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulamayı tamamla!';return}$('login').hidden=true;draw();return}
-  if(b.id==='adm'){if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulamayı tamamla!';return}if(!auth){$('lerr').textContent='Firebase bekleniyor...';return}try{await auth.signInWithEmailAndPassword('admin@haxball.com',$('pw').value);$('pw').value=''}catch(err){$('lerr').textContent=err.message}return}
-  if(b.id==='out'){if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false;if(!rcKey)genCap('l','lcap');return}
-  if(b.id&&/^t[1-6]$/.test(b.id)){tab=+b.id[1];for(let j=1;j<=6;j++)$('t'+j).classList.toggle('on',tab===j);draw();return}
-  if(b.id==='ksave'){ai=$('key').value.trim();localStorage.setItem('gem_key',ai);alert('Kaydedildi');return}
-  if(b.id==='rcsave'){rcKey=$('rck').value.trim();localStorage.setItem('rc_key',rcKey);location.reload();return}
-  if(b.id==='clearAll'&&db&&confirm('Tüm maçlar silinsin mi?')){const s=await db.collection('matches').get(),bt=db.batch();s.forEach(d=>bt.delete(d.ref));await bt.commit();return}
-  if(b.id==='addnote'){const pl=$('nplay').value,tx=$('ntxt').value.trim();if(!pl||!tx){alert('Oyuncu seç ve not yaz!');return}if(!chkCap('n')){alert('⚠️ Doğrulamayı tamamla!');return}if(db){await db.collection('notes').add({player:pl,text:tx,date:new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),ts:Date.now()});$('ntxt').value=''}return}
-  if(b.dataset.rcap){genCap(b.dataset.rcap,b.dataset.rcap==='l'?'lcap':'ncap');return}
-  if(b.dataset.prof){who=b.dataset.prof.trim().toLowerCase();tab=3;for(let j=1;j<=6;j++)$('t'+j).classList.toggle('on',j===3);draw();return}
-  if(b.dataset.s){sKey=b.dataset.s;draw();return}
-  if(b.dataset.ms){mKey=b.dataset.ms;draw();return}
-  if(b.dataset.del&&db&&confirm('Silinsin mi?')){await db.collection('matches').doc(b.dataset.del).delete();return}
-  if(b.dataset.dn&&db&&confirm('Not silinsin mi?')){await db.collection('notes').doc(b.dataset.dn).delete();return}
-  if(b.dataset.pool){const k=b.dataset.pool;pool.has(k)?pool.delete(k):pool.add(k);draw();return}
-  if(b.id==='mkT'){const a=agg(getM()).filter(x=>pool.has(x.key)).map(x=>({...x,av:x.pt/(x.m||1)})).sort((a,b)=>b.av-a.av);if(a.length<2){alert('En az 2 oyuncu seç!');return}const t1=[],t2=[];let s1=0,s2=0;for(const p of a){if(t1.length<=t2.length&&s1<=s2){t1.push(p);s1+=p.av}else{t2.push(p);s2+=p.av}}teams={t1,t2,a1:(s1/t1.length).toFixed(1),a2:(s2/t2.length).toFixed(1)};draw();return}
-  if(b.id==='aiGen'){askAI('Halı saha Haxball spikeri olarak şu özeti esprili yorumla: '+JSON.stringify(agg(getM()).map(x=>({ad:x.n,g:x.g,a:x.a,pt:x.pt}))),'aiGenOut');return}
-  if(b.classList.contains('aiM')){const m=matches[b.dataset.mid];if(m)askAI('Halı saha Haxball spikeri olarak '+b.dataset.mn+'. Maçı yorumla: Kırmızı '+m.red+'-'+m.blue+' Mavi '+JSON.stringify(m.players),'ai_'+b.dataset.mid)}
-});
-document.addEventListener('change',e=>{if(e.target.id==='period'){period=e.target.value;draw()}if(e.target.id==='psel'){who=e.target.value;draw()}if(e.target.id==='sA'){vsA=e.target.value;draw()}if(e.target.id==='sB'){vsB=e.target.value;draw()}});
-initCap();draw();
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
-<script>
-const firebaseConfig={apiKey:"AIzaSyA2B1Gkw2DFVPcyiWb44Nhe0joWz3ZZI7w",authDomain:"haxball-a8797.firebaseapp.com",projectId:"haxball-a8797",storageBucket:"haxball-a8797.firebasestorage.app",messagingSenderId:"1049202228624",appId:"1:1049202228624:web:7c3057f4d92168761a8715",measurementId:"G-G6C26CTTGWS"};
-try{firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();auth.onAuthStateChanged(u=>{god=!!u;$('up').hidden=!god;if(god){$('login').hidden=true;$('ncap').innerHTML='<small style="color:var(--acc)">🛡️ Yönetici (CAPTCHA muaf)</small>'}draw()});db.collection('matches').onSnapshot(s=>{matches={};s.forEach(d=>matches[d.id]={id:d.id,...d.data()});draw()});db.collection('notes').orderBy('ts','desc').onSnapshot(s=>{notes=[];s.forEach(d=>notes.push({id:d.id,...d.data()}));drawSide()})}catch(e){console.error(e)}
-async function parse(bytes){const real=Object.getOwnPropertyDescriptor(performance,'now'),out=[];let clock=0,r=null,cur=null;performance.now=()=>clock;try{const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,to:0,k:0,cs:0,cl:0});function close(){if(cur&&cur.ticks>1800){const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);for(const t of[1,2]){const gk=list.filter(p=>p.t===t).sort((a,b)=>b.depth/b.ticks-a.depth/a.ticks)[0];if(gk){gk.cs=(t===1?cur.blue:cur.red)===0?1:0;cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.bl--;gk.sv++})}}if(list.some(p=>p.to))out.push({red:cur.red,blue:cur.blue,dk:Math.round(cur.ticks/3600),players:list.map(({ticks,depth,...p})=>p)})}cur=null}function sync(){const g=r.gameState;if(!g){close();return null}if(cur&&g.timeElapsed<cur.el-1)close();if(!cur)cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],dead:false};cur.el=g.timeElapsed;return cur}function touch(id,kick){if(!sync()||cur.dead)return;const p=r.state.players.find(x=>x.id===id);if(!p||!p.disc||p.team.id===0)return;const s=P(p),l=cur.last[0],fresh=!l||l.n!==s.n||cur.ticks-l.at>15;if(kick)s.k++;if(fresh){s.to++;if(l&&l.n!==s.n&&l.t===s.t)P({name:l.n,team:{id:l.t}}).ps++}if(cur.threat===s.t)cur.pend.push(s);else if(fresh||kick)cur.shots.push(s);if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);else l.at=cur.ticks}function threat(b){for(const g of r.state.stadium.goals){const gx=g.p0.x;if(!b.speed.x)continue;const k=(gx-b.pos.x)/b.speed.x;if(k<=0||k>90)continue;const y=b.pos.y+b.speed.y*k;if(y>Math.min(g.p0.y,g.p1.y)&&y<Math.max(g.p0.y,g.p1.y))return gx<0?1:2}return 0}function tick(){if(!sync())return;const g=r.gameState,b=g.physicsState.discs[0],sc=g.redScore>cur.red?1:g.blueScore>cur.blue?2:0;if(sc){const pr=cur.red,pb=cur.blue;cur.red=g.redScore;cur.blue=g.blueScore;const tl=Number(g.timeLimit)||0,cl=(tl>0?tl*60-g.timeElapsed:999)<=30&&((sc===1&&cur.red>=cur.blue&&pr<=pb)||(sc===2&&cur.blue>=cur.red&&pb<=pr)),[l,...rest]=cur.last;if(l){let s=l.t===sc?l:null,i=-1;if(!s&&cur.threatBy&&cur.threatBy.t===sc){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}if(s){const sp=P({name:s.n,team:{id:s.t}});sp.g++;if(cl)sp.cl++;const as=rest.slice(i+1)[0];if(as&&as.t===sc&&as.n!==s.n&&cur.ticks-as.at<300)P({name:as.n,team:{id:as.t}}).a++}else P({name:l.n,team:{id:l.t}}).og++}cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[];cur.shots=[];return}if(Math.hypot(b.speed.x,b.speed.y)>0.1)cur.dead=false;if(cur.dead)return;cur.ticks++;for(const p of r.state.players)if(p.disc&&p.team.id>0){const s=P(p);s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x}const th=threat(b);if(th&&!cur.threat){cur.threat=th;const sh=cur.shots[cur.shots.length-1];if(sh&&sh.t!==th){sh.sh++;cur.threatBy={n:sh.n,t:sh.t}}}else if(!th&&cur.threat){for(const d of cur.pend)if(d.t===cur.threat){d.bl++;cur.saves.push(d.n)}cur.threat=0;cur.pend=[];cur.threatBy=null}}const HB=window.HaxballJS||window.nodeHaxball,api=await(typeof HB==='function'?HB():HB);r=api.Replay.read(bytes);r.onTick=tick;r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};if(r.onCollisionDiscVsDisc)r.onCollisionDiscVsDisc=(d1,d2)=>{const p=r.state.players.find(x=>x.disc&&(x.disc.index===d1||x.disc.index===d2));if(p)touch(p.id,false)};while(r.step())clock+=16.6667;close()}finally{if(real)Object.defineProperty(performance,'now',real)}return out}
-$('f').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;$('st').textContent='⏳ Okunuyor...';let ad=0;for(const f of files){try{const p=await parse(new Uint8Array(await f.arrayBuffer())),dt=new Date(f.lastModified||Date.now()).toISOString().slice(0,10);let no=Object.keys(matches).length;for(const m of p){no++;await db.collection('matches').add({...m,date:dt,no,file:f.name});ad++}}catch(err){alert(f.name+': '+err.message)}}$('st').textContent='✅ '+ad+' maç eklendi!';e.target.value=''};
-</script></body></html>
+  if(b.id==='adm'){if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulamayı tamamla!';return}if(!auth){$('lerr').textContent='
