@@ -16,10 +16,17 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 table.ranked td:nth-child(2),table.ranked th:nth-child(2){text-align:left;position:sticky;left:28px;background:var(--card)}
 table.ranked td:first-child,table.ranked th:first-child{text-align:center;min-width:28px;color:var(--mut);font-weight:700}
 small{color:var(--mut)}
-#login{position:fixed;inset:0;background:radial-gradient(circle at 50% 20%,#16271d,#0b100d 75%);display:grid;place-content:center;text-align:center;z-index:50;padding:14px;overflow-y:auto}#login[hidden]{display:none}
-.lcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:420px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.55)}
-.lgame{background:#122419;border:1px solid #2b4735;border-radius:10px;padding:8px;margin:10px 0}
-.lgame canvas{width:100%;height:auto;display:block;border-radius:7px;background:#193824;border:1px solid #355842;cursor:pointer}
+#login{position:fixed;inset:0;background:radial-gradient(circle at 50% 18%,#1a3123 0%,#090e0b 78%);display:grid;place-items:center;z-index:50;padding:16px;overflow-y:auto}#login[hidden]{display:none}
+.lwrap{max-width:1020px;width:100%;display:grid;grid-template-columns:390px 1fr;gap:18px;align-items:stretch}
+@media(max-width:900px){.lwrap{grid-template-columns:1fr;max-width:520px}}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:space-between}
+.lgame-card{background:linear-gradient(160deg,#18241d,#111814);border:1px solid #2e4838;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:space-between}
+.lgame-card canvas{width:100%;height:auto;display:block;border-radius:10px;background:#193824;border:2px solid #385c45;cursor:crosshair}
+.lstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.lstat{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center}
+.lstat b{display:block;font-size:16px;color:var(--gold)}
+.lquote{background:var(--card2);border-left:3px solid var(--acc);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--mut);margin-bottom:10px;text-align:left}
+.banner{background:linear-gradient(90deg,rgba(251,191,36,.16),rgba(76,194,124,.16));border:1px solid var(--gold);border-radius:10px;padding:9px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .plink{background:none;border:none;padding:0;color:var(--acc);font-weight:700;text-decoration:underline;cursor:pointer}
 .nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin:10px 0}.tabs{display:flex;flex-wrap:wrap;gap:5px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
@@ -136,20 +143,53 @@ small{color:var(--mut)}
 .vfill{position:absolute;left:0;top:0;bottom:0;background:rgba(76,194,124,.2);pointer-events:none}
 </style></head><body>
 
-<div id="login"><div class="lcard">
-  <h2 style="margin:0 0 4px">⚽ Haxball İstatistik</h2>
-  <small>Devam etmek için aşağıdaki doğrulamayı çöz</small>
-  <div id="lcap"></div>
-  <div class="lgame">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px">
-      <span>🎮 <b>Mini Haxball Penaltı</b> <small>(W/S veya Yukarı/Aşağı · Boşluk: Şut)</small></span>
-      <b id="lgScore" style="color:var(--gold)">Gol: 0 · Kurtarış: 0</b>
+<div id="login"><div class="lwrap">
+  <div class="lcard">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span class="recpill" style="color:var(--acc)">HALI SAHA LİGİ · 2026</span>
+        <small id="lDateTag"></small>
+      </div>
+      <h2 style="margin:4px 0 4px;font-size:24px;text-align:left">⚽ Haxball İstatistik</h2>
+      <p style="margin:0 0 10px;color:var(--mut);text-align:left;font-size:13px">Maç skorları, detaylı oyuncu reytingleri, ısı & pas haritaları ve mini oyunlar tek merkezde.</p>
+      <div class="lstats">
+        <div class="lstat"><small>Toplam Maç</small><b id="lsMatches">-</b></div>
+        <div class="lstat"><small>Toplam Gol</small><b id="lsGoals">-</b></div>
+        <div class="lstat"><small>Lig Lideri</small><b id="lsLeader" style="font-size:13px">-</b></div>
+      </div>
+      <div class="lquote" id="lQuoteBox">💡 <i>"İstatistik mini etek gibidir; çok şey gösterir ama asıl olanı göstermez."</i></div>
     </div>
-    <canvas id="lgCanvas" width="360" height="135"></canvas>
+    <div>
+      <div id="lcap"></div>
+      <button type="button" id="bGuest" class="on" style="width:100%;padding:10px;font-size:15px;margin-top:4px">👀 Ziyaretçi Girişi Yap</button>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <input type="password" id="pw" placeholder="Yönetici şifresi..." style="flex:1">
+        <button type="button" id="bAdm">👑 Yönetici</button>
+      </div>
+      <p id="lerr" style="color:var(--dng);margin:8px 0 0;font-weight:600;text-align:left"></p>
+    </div>
   </div>
-  <p style="margin:8px 0"><input type="password" id="pw" placeholder="yönetici şifresi"> <button type="button" id="bAdm">Yönetici</button></p>
-  <button type="button" id="bGuest" class="on" style="width:100%">👀 Ziyaretçi girişi</button>
-  <p id="lerr" style="color:var(--dng);margin:8px 0 0;font-weight:600"></p>
+
+  <div class="lgame-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+      <div>
+        <b style="font-size:16px">🎮 Haxball Arena: Penaltı & Şut Mücadelesi</b><br>
+        <small>Hareket: <b>W A S D</b> veya <b>Ok Tuşları</b> · Şut: <b>Boşluk</b> (veya sahaya tıkla)</small>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button type="button" id="lgModeGk" class="on" style="padding:4px 8px;font-size:12px">🧤 Kaleciye Karşı</button>
+        <button type="button" id="lgModeTgt" style="padding:4px 8px;font-size:12px">🎯 Hedef Vurma</button>
+      </div>
+    </div>
+    <canvas id="lgCanvas" width="540" height="260"></canvas>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;background:var(--card2);padding:8px 12px;border-radius:9px;border:1px solid var(--line)">
+      <div style="font-size:13px">⚽ Gol: <b id="lgGoals" style="color:var(--acc)">0</b> · 🧤 Kurtarış: <b id="lgSaves" style="color:var(--blue)">0</b> · 🔥 Seri: <b id="lgStreak" style="color:var(--gold)">0</b></div>
+      <div style="display:flex;gap:6px">
+        <button type="button" id="lgShootBtn" class="on" style="padding:4px 10px;font-size:12px">💥 Şut Çek</button>
+        <button type="button" id="lgResetBtn" style="padding:4px 8px;font-size:12px">🔄 Sıfırla</button>
+      </div>
+    </div>
+  </div>
 </div></div>
 
 <div class="shell">
@@ -171,29 +211,21 @@ small{color:var(--mut)}
   <main>
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
       <h1 style="margin:0">⚽ Haxball İstatistik</h1>
-      <button type="button" id="bOut">Çıkış / giriş ekranı</button>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span id="roleBadge" class="recpill" style="color:var(--mut)">👀 Ziyaretçi</span>
+        <button type="button" id="bOut">Çıkış / giriş ekranı</button>
+      </div>
     </div>
+    <div id="siteBanner"></div>
     <div id="dbErr" style="color:var(--dng);font-weight:600;margin-top:6px"></div>
+
     <div class="c" id="up" hidden>
-      <div style="margin-bottom:8px">🎙️ Gemini Key: <input type="password" id="key" size="22"> <button type="button" id="bKey">Sakla</button>
-      🛡️ reCAPTCHA Key: <input type="text" id="rck" size="22" placeholder="opsiyonel"> <button type="button" id="bRc">Kaydet</button></div>
-      <div style="margin-bottom:8px;padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-        <span>🔗 <b>Oyuncu Birleştir:</b></span>
-        <select id="mFrom"><option value="">Silinecek eski nick...</option></select>
-        <span>➡️</span>
-        <select id="mTo"><option value="">Kalacak asıl nick...</option></select>
-        <button type="button" class="on" id="bMerge">Birleştir</button>
-        <small id="mst"></small>
-      </div>
-      <div style="margin-bottom:8px;padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" id="bBackfill" class="on">🔄 Eski Maçların Pas & Top Verilerini Tamamla</button>
-        <small id="bfSt">Eski maçlarda 0 görünen B.Pas, Top Kazanma ve Top Kaybı verilerini hesaplar.</small>
-      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
-        <div><input type="file" id="f" accept=".hbr2" multiple> <small id="st">Rec dosyalarını seç.</small></div>
-        <button type="button" id="bClear" class="dng">⚠️ Tümünü Sil</button>
+        <div><b>📤 Hızlı Rec Yükle:</b> <input type="file" id="f" accept=".hbr2" multiple> <small id="st">Rec dosyalarını seç.</small></div>
+        <button type="button" id="bGoAdmTab" class="on">👑 Yönetici Panelini Aç</button>
       </div>
     </div>
+
     <div class="nav">
       <div class="tabs">
         <button type="button" id="t1" class="on">🏆 Toplam</button>
@@ -208,6 +240,7 @@ small{color:var(--mut)}
         <button type="button" id="t10">🕵️ Kim Bu?</button>
         <button type="button" id="t11">📊 Tier List</button>
         <button type="button" id="t12">🎬 Rec İzle</button>
+        <button type="button" id="t13" hidden style="border-color:var(--gold);color:var(--gold)">👑 Yönetici</button>
       </div>
       <select id="period"><option value="all">📅 Tüm Zamanlar</option><option value="month">🗓️ Son 30 Gün</option><option value="week">⚡ Son 7 Gün</option></select>
     </div>
@@ -238,7 +271,7 @@ const COLS=[
 ];
 const EFIELDS=['g','a','sv','bl','cs','cl','sh','ps','bp','tk','tl','to','k','og'];
 const MVP_BONUS=0.5;
-let ai=localStorage.getItem('gem_key')||'',rcKey=localStorage.getItem('rc_key')||'',db=null,auth=null,uid='',matches={},recMeta={},notes=[],matchVotes={},ombScores={},hlBest={streak:0,by:'-'},whoBest={streak:0,by:'-'},capStats={},capLogs=[],firstPicks={},tierVotes={},tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,aiC={},ans={l:0,n:0},wId={l:null,n:null},editMid='',openMaps={},openRecs={},openVotes={},mapState={},ombGame=null,hlGame=null,whoGame=null,capCoin={side:'',spinning:false,count:0},capForm={a:'',b:'',coinWin:'a',bo5Win:'a'},fpIn='',tierDraft={},tierSel='',newsIdx=-1;
+let ai=localStorage.getItem('gem_key')||'',rcKey=localStorage.getItem('rc_key')||'',db=null,auth=null,uid='',matches={},recMeta={},notes=[],matchVotes={},ombScores={},hlBest={streak:0,by:'-'},whoBest={streak:0,by:'-'},capStats={},capLogs=[],firstPicks={},tierVotes={},siteVisits=[],siteAnnounce='',tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,aiC={},ans={l:0,n:0},wId={l:null,n:null},editMid='',openMaps={},openRecs={},openVotes={},mapState={},ombGame=null,hlGame=null,whoGame=null,capCoin={side:'',spinning:false,count:0},capForm={a:'',b:'',coinWin:'a',bo5Win:'a'},fpIn='',tierDraft={},tierSel='',newsIdx=-1,visitLogged=false;
 let rp={recId:'',title:'',frames:[],goals:[],maxX:420,maxY:200,idx:0,playing:false,speed:1,focus:'all',trail:true,loading:false,err:''};
 if($('key'))$('key').value=ai;if($('rck'))$('rck').value=rcKey;
 
@@ -247,6 +280,28 @@ function getDeviceId(){
   if(!d){d='dev_'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('hx_dev_id',d)}
   return d;
 }
+function getDeviceLabel(){
+  const ua=navigator.userAgent||'';
+  const os=/Windows/i.test(ua)?'Windows':/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Mac/i.test(ua)?'Mac':'Linux';
+  const br=/Edg/i.test(ua)?'Edge':/Chrome/i.test(ua)?'Chrome':/Firefox/i.test(ua)?'Firefox':/Safari/i.test(ua)?'Safari':'Tarayıcı';
+  return os+' · '+br;
+}
+async function logSiteVisit(roleType){
+  if(!db||visitLogged)return;
+  visitLogged=true;
+  try{
+    const now=new Date();
+    await db.collection('site_visits').add({
+      dev:getDeviceId(),
+      role:roleType,
+      device:getDeviceLabel(),
+      day:now.toISOString().slice(0,10),
+      date:now.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+      ts:Date.now()
+    });
+  }catch(e){}
+}
+
 function hasVotedMatch(mid){
   const local=JSON.parse(localStorage.getItem('hx_mvoted')||'{}');
   if(local[mid])return true;
@@ -259,64 +314,151 @@ function markVotedMatch(mid){
   localStorage.setItem('hx_mvoted',JSON.stringify(local));
 }
 
-/* --- GİRİŞ EKRANI MİNİ HAXBALL PENALTI OYUNU --- */
-let lg={py:67,gy:67,gdir:1,bx:72,by:67,vx:0,vy:0,shot:false,goals:0,saves:0,keys:{}};
+/* --- GELİŞMİŞ GİRİŞ EKRANI HAXBALL ARENA MİNİ OYUNU --- */
+const LQUOTES=[
+  '💡 "Pas atmayan forvet, kalesini boş bırakan kaleciden daha tehlikelidir."',
+  '🔥 "Halı sahada en iyi oyuncu çok koşan değil, topu en az kaybedendir."',
+  '🧤 "İyi kaleci maç kazandırır, kötü geri pas kaleciyi emekli eder."',
+  '⚡ "Son 30 saniyede atılan gol iki gol sayılır (en azından psikolojik olarak)."',
+  '🎯 "Direkten dönen top şanssızlık değil, nişan alma hatasıdır."'
+];
+if($('lQuoteBox'))$('lQuoteBox').innerHTML='<i>'+LQUOTES[Math.floor(Math.random()*LQUOTES.length)]+'</i>';
+if($('lDateTag'))$('lDateTag').textContent=new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'long'});
+
+let lg={
+  mode:'gk',px:95,py:130,gx:485,gy:130,gdir:1,
+  bx:122,by:130,vx:0,vy:0,shot:false,
+  ty:130,tdir:1,
+  goals:0,saves:0,streak:0,
+  flashTxt:'',flashColor:'#4cc27c',flashTimer:0,
+  trail:[],keys:{}
+};
 document.addEventListener('keydown',e=>{
   if(!$('login')||$('login').hidden)return;
-  if(['ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   lg.keys[e.code]=true;
   if(e.code==='Space'&&!lg.shot)shootLoginBall();
 });
 document.addEventListener('keyup',e=>{lg.keys[e.code]=false});
+
 function shootLoginBall(){
   if(lg.shot)return;
   lg.shot=true;
-  lg.vx=6.6;
-  lg.vy=(Math.random()-0.5)*3.4;
+  const dy=(lg.by-lg.py)*0.22;
+  lg.vx=9.4;
+  lg.vy=Math.max(-4.5,Math.min(4.5,dy+(Math.random()-0.5)*1.6));
 }
 function resetLoginBall(){
-  lg.shot=false;lg.bx=72;lg.by=lg.py;lg.vx=0;lg.vy=0;
+  lg.shot=false;lg.trail=[];
+  lg.bx=lg.px+24;lg.by=lg.py;lg.vx=0;lg.vy=0;
+}
+function showLgFlash(txt,col){
+  lg.flashTxt=txt;lg.flashColor=col;lg.flashTimer=45;
 }
 function loopLoginGame(){
   const cv=$('lgCanvas');
   if(cv&&$('login')&&!$('login').hidden){
-    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
-    if(lg.keys.KeyW||lg.keys.ArrowUp)lg.py=Math.max(22,lg.py-3.2);
-    if(lg.keys.KeyS||lg.keys.ArrowDown)lg.py=Math.min(H-22,lg.py+3.2);
-    lg.gy+=lg.gdir*1.85;
-    if(lg.gy<30||lg.gy>H-30)lg.gdir*=-1;
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,P=16;
+    const spd=4.2;
+    if(lg.keys.KeyW||lg.keys.ArrowUp)lg.py=Math.max(P+16,lg.py-spd);
+    if(lg.keys.KeyS||lg.keys.ArrowDown)lg.py=Math.min(H-P-16,lg.py+spd);
+    if(lg.keys.KeyA||lg.keys.ArrowLeft)lg.px=Math.max(P+22,lg.px-spd);
+    if(lg.keys.KeyD||lg.keys.ArrowRight)lg.px=Math.min(W/2-20,lg.px+spd);
 
-    if(!lg.shot){lg.by=lg.py}
-    else{
+    if(lg.mode==='gk'){
+      const gkSpd=2.6+Math.min(2.4,lg.streak*0.25);
+      lg.gy+=lg.gdir*gkSpd;
+      if(lg.gy<P+38||lg.gy>H-P-38)lg.gdir*=-1;
+    }else{
+      lg.ty+=lg.tdir*2.8;
+      if(lg.ty<P+34||lg.ty>H-P-34)lg.tdir*=-1;
+    }
+
+    if(!lg.shot){
+      lg.bx=lg.px+24;lg.by=lg.py;
+    }else{
+      lg.trail.push({x:lg.bx,y:lg.by});
+      if(lg.trail.length>12)lg.trail.shift();
       lg.bx+=lg.vx;lg.by+=lg.vy;
-      if(lg.by<12||lg.by>H-12)lg.vy*=-1;
-      if(Math.hypot(lg.bx-322,lg.by-lg.gy)<21){
-        lg.saves++;
-        const sc=$('lgScore');if(sc)sc.textContent='Gol: '+lg.goals+' · Kurtarış: '+lg.saves;
-        resetLoginBall();
-      }else if(lg.bx>336){
-        if(lg.by>28&&lg.by<H-28){lg.goals++}
-        const sc=$('lgScore');if(sc)sc.textContent='Gol: '+lg.goals+' · Kurtarış: '+lg.saves;
-        resetLoginBall();
+      if(lg.by<P+9||lg.by>H-P-9)lg.vy*=-1;
+
+      if(lg.mode==='gk'){
+        if(Math.hypot(lg.bx-lg.gx,lg.by-lg.gy)<25){
+          lg.saves++;lg.streak=0;
+          showLgFlash('🧤 KURTARDI!','#60a5fa');
+          resetLoginBall();
+        }else if(lg.bx>W-P-4){
+          if(lg.by>H/2-52&&lg.by<H/2+52){
+            lg.goals++;lg.streak++;
+            showLgFlash('⚽ GOOOL! ('+lg.streak+' SERİ)','#fbbf24');
+          }else{
+            lg.streak=0;
+            showLgFlash('❌ AUT!','#e05252');
+          }
+          resetLoginBall();
+        }
+      }else{
+        if(Math.hypot(lg.bx-(W-P-16),lg.by-lg.ty)<24){
+          lg.goals++;lg.streak++;
+          showLgFlash('🎯 TAM İSABET! +1','#fbbf24');
+          resetLoginBall();
+        }else if(lg.bx>W-P){
+          lg.streak=0;
+          showLgFlash('❌ KAÇTI!','#e05252');
+          resetLoginBall();
+        }
       }
+      if($('lgGoals'))$('lgGoals').textContent=lg.goals;
+      if($('lgSaves'))$('lgSaves').textContent=lg.saves;
+      if($('lgStreak'))$('lgStreak').textContent=lg.streak;
     }
 
     ctx.clearRect(0,0,W,H);
-    for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#1d3d28':'#173321';ctx.fillRect(i*(W/6),0,W/6,H)}
-    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
-    ctx.strokeRect(10,10,W-20,H-20);
-    ctx.beginPath();ctx.moveTo(W/2,10);ctx.lineTo(W/2,H-10);ctx.stroke();
-    ctx.strokeStyle='#60a5fa';ctx.lineWidth=3;ctx.strokeRect(W-18,28,8,H-56);
+    for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#1d3e29':'#173321';ctx.fillRect(P+i*((W-P*2)/10),P,(W-P*2)/10,H-P*2)}
+    ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=2;
+    ctx.strokeRect(P,P,W-P*2,H-P*2);
+    ctx.beginPath();ctx.moveTo(W/2,P);ctx.lineTo(W/2,H-P);ctx.stroke();
+    ctx.beginPath();ctx.arc(W/2,H/2,36,0,Math.PI*2);ctx.stroke();
+    ctx.strokeRect(P,H/2-64,54,128);ctx.strokeRect(W-P-54,H/2-64,54,128);
+
+    // Kaleler
+    ctx.strokeStyle='#e05252';ctx.lineWidth=3;ctx.strokeRect(P-10,H/2-52,10,104);
+    ctx.strokeStyle='#60a5fa';ctx.lineWidth=3;ctx.strokeRect(W-P,H/2-52,10,104);
+
+    // Top İzi
+    lg.trail.forEach((pt,idx)=>{
+      ctx.fillStyle='rgba(251,191,36,'+((idx+1)/lg.trail.length*0.45).toFixed(2)+')';
+      ctx.beginPath();ctx.arc(pt.x,pt.y,5,0,Math.PI*2);ctx.fill();
+    });
 
     // Oyuncu (Kırmızı)
-    ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(54,lg.py,12,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
-    // Kaleci (Mavi)
-    ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(322,lg.gy,12,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(lg.px,lg.py,15,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+    ctx.fillText('SEN',lg.px,lg.py+3);
+
+    // Kaleci veya Hedef
+    if(lg.mode==='gk'){
+      ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(lg.gx,lg.gy,15,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';
+      ctx.fillText('GK',lg.gx,lg.gy+3);
+    }else{
+      ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(W-P-16,lg.ty,18,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#e05252';ctx.beginPath();ctx.arc(W-P-16,lg.ty,10,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(W-P-16,lg.ty,4,0,Math.PI*2);ctx.fill();
+    }
+
     // Top
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lg.bx,lg.by,7,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#101512';ctx.lineWidth=1.8;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lg.bx,lg.by,8.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=lg.shot?'#fbbf24':'#101512';ctx.lineWidth=2.2;ctx.stroke();
+
+    // Efekt yazısı
+    if(lg.flashTimer>0){
+      lg.flashTimer--;
+      ctx.fillStyle=lg.flashColor;ctx.font='900 20px system-ui';ctx.textAlign='center';
+      ctx.fillText(lg.flashTxt,W/2,44);
+    }
   }
   requestAnimationFrame(loopLoginGame);
 }
@@ -497,6 +639,15 @@ function getAllBadges(u,ag){
 }
 
 function drawSide(){
+  const allM=Object.values(matches),allAg=agg(allM);
+  if($('lsMatches'))$('lsMatches').textContent=allM.length;
+  if($('lsGoals'))$('lsGoals').textContent=allM.reduce((s,m)=>s+(m.red||0)+(m.blue||0),0);
+  const topAll=[...allAg].sort((a,b)=>b.pt-a.pt)[0];
+  if($('lsLeader'))$('lsLeader').textContent=topAll?topAll.n:'-';
+
+  const sb=$('siteBanner');
+  if(sb)sb.innerHTML=siteAnnounce?'<div class="banner"><span>📢 <b>Duyuru:</b> '+esc(siteAnnounce)+'</span>'+(god?'<button type="button" class="dng" style="padding:2px 7px;font-size:11px" id="bClearAnn">Kaldır</button>':'')+'</div>':'';
+
   const list=getM(),ag=agg(list);
   const nb=$('newsBox');
   if(nb){
@@ -530,8 +681,8 @@ function drawSide(){
 
   const lms=$('lastMatchSide');
   if(lms){
-    const allM=Object.values(matches).sort((a,b)=>(Number(b.no)||0)-(Number(a.no)||0)||String(b.id).localeCompare(String(a.id)));
-    const lm=allM[0];
+    const sortedM=[...allM].sort((a,b)=>(Number(b.no)||0)-(Number(a.no)||0)||String(b.id).localeCompare(String(a.id)));
+    const lm=sortedM[0];
     if(lm){
       const aw=awards(lm),rid=findStoredRecId(lm);
       lms.innerHTML='<div style="background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:9px">'
@@ -544,7 +695,7 @@ function drawSide(){
     }else lms.innerHTML='<small>Henüz maç yok.</small>';
   }
 
-  const allP=agg(Object.values(matches)).sort((a,b)=>a.n.localeCompare(b.n));
+  const allP=allAg.sort((a,b)=>a.n.localeCompare(b.n));
   const sel=$('nplay');if(sel){const c=sel.value;sel.innerHTML='<option value="">Oyuncu seç...</option>'+allP.map(x=>'<option value="'+esc(x.n)+'"'+(c===x.n?' selected':'')+'>'+esc(x.n)+'</option>').join('')}
   const mf=$('mFrom'),mt=$('mTo');if(mf&&mt){const cf=mf.value,ct=mt.value;mf.innerHTML='<option value="">Silinecek eski nick...</option>'+allP.map(x=>'<option value="'+esc(x.key)+'"'+(cf===x.key?' selected':'')+'>'+esc(x.n)+'</option>').join('');mt.innerHTML='<option value="">Kalacak asıl nick...</option>'+allP.map(x=>'<option value="'+esc(x.key)+'"'+(ct===x.key?' selected':'')+'>'+esc(x.n)+'</option>').join('')}
   const nl=$('nlist');if(nl)nl.innerHTML=notes.length?notes.map(n=>'<div class="note">'+(god?'<button type="button" class="dng" style="float:right;padding:1px 6px" data-dn="'+esc(n.id)+'">✕</button>':'')+'<b>'+pbtn(n.player)+'</b> <small>'+esc(n.date||'')+'</small><div style="margin-top:4px">'+esc(n.text)+'</div></div>').join(''):'<small>Henüz not yok.</small>';
@@ -804,7 +955,7 @@ function drawPitchCanvas(mid){
   }
 }
 
-/* --- MAÇ SONU HALK OYLAMASI (SPAM KORUMALI) --- */
+/* --- MAÇ SONU HALK OYLAMASI --- */
 const TAG_OPTS=[
   ['star','🔥 Maçın Yıldızı'],
   ['wall','🧱 Duvar Gibiydi'],
@@ -886,10 +1037,8 @@ async function backfillMatchStats(){
       const needsFix=pl.some(p=>(p.ps||0)>0&&(p.bp||0)===0&&(p.tk||0)===0&&(p.tl||0)===0);
       if(!needsFix)continue;
       const t1=pl.filter(p=>p.t===1),t2=pl.filter(p=>p.t===2);
-      const t1OppPasses=t2.reduce((s,p)=>s+(p.ps||0),0);
-      const t2OppPasses=t1.reduce((s,p)=>s+(p.ps||0),0);
       for(const p of pl){
-        const to=p.to||0,ps=p.ps||0,sh=p.sh||0,bl=p.bl||0,sv=p.sv||0;
+        const to=p.to||0,ps=p.ps||0,sh=p.sh||0;
         const looseTouches=Math.max(1,to-ps-sh);
         const estBp=Math.max(1,Math.round(ps*0.24+looseTouches*0.18));
         const estTl=Math.max(1,Math.round(estBp*0.85));
@@ -984,7 +1133,7 @@ async function decodeReplayFrames(bytes){
 
 async function openStoredRec(recId,title){
   if(!db)return;
-  tab=12;for(let j=1;j<=12;j++)$('t'+j).classList.toggle('on',j===12);
+  tab=12;for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',j===12);
   rp={recId,title:title||'Rec Kaydı',frames:[],goals:[],maxX:420,maxY:200,idx:0,playing:false,speed:1,focus:'all',trail:true,loading:true,err:''};
   draw();
   try{
@@ -1002,7 +1151,7 @@ async function openStoredRec(recId,title){
 }
 
 async function openLocalRecFile(file){
-  tab=12;for(let j=1;j<=12;j++)$('t'+j).classList.toggle('on',j===12);
+  tab=12;for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',j===12);
   rp={recId:'',title:file.name.replace(/\.hbr2$/i,''),frames:[],goals:[],maxX:420,maxY:200,idx:0,playing:false,speed:1,focus:'all',trail:true,loading:true,err:''};
   draw();
   try{
@@ -1988,6 +2137,76 @@ function draw(){
     v.innerHTML=h;
     if(rp.frames.length)drawReplayFrame();
   }
+  else if(tab===13){
+    if(!god){tab=1;draw();return}
+    const allP=agg(Object.values(matches)).sort((a,b)=>a.n.localeCompare(b.n));
+    const totVisits=siteVisits.length;
+    const uniqueDevs=new Set(siteVisits.map(x=>x.dev).filter(Boolean)).size;
+    const todayIso=new Date().toISOString().slice(0,10);
+    const todayVisits=siteVisits.filter(x=>x.day===todayIso).length;
+    const guestVisits=siteVisits.filter(x=>x.role!=='admin').length;
+    const adminVisits=siteVisits.filter(x=>x.role==='admin').length;
+
+    v.innerHTML='<div class="c">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">'
+      +'<div><h2 style="margin:0;color:var(--gold)">👑 Yönetici Kontrol & İstatistik Merkezi</h2><small>Bu sekme ve içindeki trafik verileri yalnızca yönetici girişi yapıldığında görüntülenir.</small></div>'
+      +'<button type="button" id="bExportJson" class="on">📥 Tüm Veriyi Yedekle (JSON)</button>'
+      +'</div>'
+
+      +'<h3 style="margin:12px 0 6px;color:var(--acc)">📈 Site Ziyaretçi & Trafik İstatistikleri</h3>'
+      +'<div class="grid4">'
+      +'<div class="statbox"><small>👥 Toplam Giriş (Oturum)</small><b>'+totVisits+' Giriş</b></div>'
+      +'<div class="statbox"><small>📱 Tekil Cihaz (Farklı Kişi)</small><b>'+uniqueDevs+' Kişi</b></div>'
+      +'<div class="statbox"><small>📅 Bugünkü Girişler</small><b>'+todayVisits+' Giriş</b></div>'
+      +'<div class="statbox"><small>👀 Ziyaretçi / 👑 Yönetici</small><b>'+guestVisits+' / '+adminVisits+'</b></div>'
+      +'</div>'
+
+      +'<div class="cap-panel">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+      +'<b>🕒 Son Site Giriş Kayıtları (Son 15)</b>'
+      +(totVisits>0?'<button type="button" id="bClearVisits" class="dng" style="padding:2px 8px;font-size:12px">Logları Sıfırla</button>':'')
+      +'</div>'
+      +(siteVisits.length?'<table><thead><tr><th>Tarih & Saat</th><th>Giriş Tipi</th><th>Cihaz / Tarayıcı</th><th>Cihaz ID</th></tr></thead><tbody>'
+        +siteVisits.slice(0,15).map(sv=>'<tr><td>'+esc(sv.date||'-')+'</td><td>'+(sv.role==='admin'?'<span style="color:var(--gold);font-weight:700">👑 Yönetici</span>':'<span style="color:var(--acc)">👀 Ziyaretçi</span>')+'</td><td>'+esc(sv.device||'-')+'</td><td><small>'+esc(String(sv.dev||'').slice(0,10))+'</small></td></tr>').join('')
+        +'</tbody></table>':'<small>Henüz kaydedilmiş giriş logu yok.</small>')
+      +'</div>'
+
+      +'<h3 style="margin:14px 0 6px;color:var(--acc)">📢 Canlı Site Duyuru Bandı</h3>'
+      +'<div class="cap-panel">'
+      +'<small>Tüm ziyaretçilerin ana ekranının en üstünde görünecek duyuru mesajı yayınla (örn: "Bu akşam saat 22:00\'de maç var!"):</small>'
+      +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'
+      +'<input type="text" id="annInput" placeholder="Duyuru metni yaz..." value="'+esc(siteAnnounce)+'" style="flex:1;min-width:220px">'
+      +'<button type="button" id="bSaveAnn" class="on">📢 Yayınla</button>'
+      +'<button type="button" id="bClearAnn" class="dng">Kaldır</button>'
+      +'</div></div>'
+
+      +'<h3 style="margin:14px 0 6px;color:var(--acc)">🛠️ Veri Bakımı & Oyuncu Birleştirme</h3>'
+      +'<div class="cap-panel">'
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">'
+      +'<button type="button" id="bBackfill" class="on">🔄 Eski Maçların Pas & Top Verilerini Tamamla</button>'
+      +'<small id="bfSt">Eski maçlarda 0 görünen B.Pas, Top Kazanma ve Top Kaybı verilerini hesaplar.</small>'
+      +'</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px;border-top:1px solid var(--line)">'
+      +'<span>🔗 <b>Oyuncu Birleştir:</b></span>'
+      +'<select id="mFrom"><option value="">Silinecek eski nick...</option>'+allP.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.n)+'</option>').join('')+'</select>'
+      +'<span>➡️</span>'
+      +'<select id="mTo"><option value="">Kalacak asıl nick...</option>'+allP.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.n)+'</option>').join('')+'</select>'
+      +'<button type="button" class="on" id="bMerge">Birleştir</button>'
+      +'<small id="mst"></small>'
+      +'</div></div>'
+
+      +'<h3 style="margin:14px 0 6px;color:var(--acc)">🔑 API Anahtarları & Tehlikeli Bölge</h3>'
+      +'<div class="cap-panel">'
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">'
+      +'<span>🎙️ Gemini Key:</span> <input type="password" id="key" size="22" value="'+esc(ai)+'"> <button type="button" id="bKey">Sakla</button>'
+      +'<span>🛡️ reCAPTCHA Key:</span> <input type="text" id="rck" size="22" placeholder="opsiyonel" value="'+esc(rcKey)+'"> <button type="button" id="bRc">Kaydet</button>'
+      +'</div>'
+      +'<div style="padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'
+      +'<small style="color:var(--dng)">⚠️ Dikkat: Bu işlem veritabanındaki tüm maçları ve rec kayıtlarını kalıcı olarak siler.</small>'
+      +'<button type="button" id="bClear" class="dng">⚠️ Tüm Maçları Sil</button>'
+      +'</div></div>'
+      +'</div>';
+  }
 }
 
 document.addEventListener('click',async e=>{
@@ -2003,16 +2222,53 @@ document.addEventListener('click',async e=>{
   if(hdr){const rk=hdr.dataset.trec;openRecs[rk]=!openRecs[rk];draw();return}
 
   const b=e.target.closest('button,#coinClick,[data-prof],[data-go],[data-s],[data-ms],[data-edit],[data-save],[data-del],[data-delrec],[data-dn],[data-dcap],[data-fpdec],[data-fpdel],[data-pool],[data-rcap],[data-tmap],[data-tvote],[data-vsend],[data-vreset],[data-mmode],[data-ombpick],[data-hl],[data-whopick],[data-tdrag],[data-tdrop],[data-tassign],[data-rpjump]');if(!b)return;
+  if(b.id==='lgModeGk'){lg.mode='gk';$('lgModeGk').classList.add('on');$('lgModeTgt').classList.remove('on');resetLoginBall();return}
+  if(b.id==='lgModeTgt'){lg.mode='tgt';$('lgModeTgt').classList.add('on');$('lgModeGk').classList.remove('on');resetLoginBall();return}
+  if(b.id==='lgShootBtn'){shootLoginBall();return}
+  if(b.id==='lgResetBtn'){lg.goals=0;lg.saves=0;lg.streak=0;if($('lgGoals'))$('lgGoals').textContent='0';if($('lgSaves'))$('lgSaves').textContent='0';if($('lgStreak'))$('lgStreak').textContent='0';resetLoginBall();return}
+  if(b.id==='bGoAdmTab'&&god){tab=13;for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',j===13);draw();return}
+  if(b.id==='bSaveAnn'&&db&&god){
+    const txt=$('annInput')?.value.trim()||'';
+    await db.collection('meta').doc('announce').set({text:txt,ts:Date.now()});
+    return;
+  }
+  if(b.id==='bClearAnn'&&db&&god){
+    await db.collection('meta').doc('announce').set({text:'',ts:Date.now()});
+    return;
+  }
+  if(b.id==='bClearVisits'&&db&&god){
+    if(confirm('Tüm ziyaretçi giriş logları silinsin mi?')){
+      const s=await db.collection('site_visits').get(),bt=db.batch();s.forEach(d=>bt.delete(d.ref));await bt.commit();
+    }
+    return;
+  }
+  if(b.id==='bExportJson'&&god){
+    const dump={exportedAt:new Date().toISOString(),matches,notes,matchVotes,ombScores,capStats,capLogs,firstPicks,tierVotes};
+    const blob=new Blob([JSON.stringify(dump,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='haxball-yedek-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+    return;
+  }
   if(b.id==='bNewsNext'){const hlList=buildHeadlines(getM(),agg(getM()));if(hlList.length>1){let nxt=newsIdx;while(nxt===newsIdx)nxt=Math.floor(Math.random()*hlList.length);newsIdx=nxt;drawSide()}return}
   if(b.id==='bBackfill'){await backfillMatchStats();return}
   if(b.id==='bGuest'){
     if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulama işlemini doğru çöz!';return}
     if(auth&&!auth.currentUser)try{await auth.signInAnonymously()}catch(e){}
-    $('login').hidden=true;draw();return;
+    $('login').hidden=true;
+    logSiteVisit('guest');
+    draw();return;
   }
-  if(b.id==='bAdm'){if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulama işlemini doğru çöz!';return}if(!auth){$('lerr').textContent='Firebase bekleniyor...';return}try{await auth.signInWithEmailAndPassword('admin@haxball.com',$('pw').value);$('pw').value='';$('lerr').textContent=''}catch(err){$('lerr').textContent='Hata: '+err.message}return}
+  if(b.id==='bAdm'){
+    if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulama işlemini doğru çöz!';return}
+    if(!auth){$('lerr').textContent='Firebase bekleniyor...';return}
+    try{
+      await auth.signInWithEmailAndPassword('admin@haxball.com',$('pw').value);
+      $('pw').value='';$('lerr').textContent='';
+      logSiteVisit('admin');
+    }catch(err){$('lerr').textContent='Hata: '+err.message}
+    return;
+  }
   if(b.id==='bOut'){if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false;if(!rcKey)genCap('l','lcap');return}
-  if(b.id&&/^t([1-9]|1[012])$/.test(b.id)){tab=+b.id.slice(1);for(let j=1;j<=12;j++)$('t'+j).classList.toggle('on',tab===j);draw();return}
+  if(b.id&&/^t([1-9]|1[0-3])$/.test(b.id)){tab=+b.id.slice(1);for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',tab===j);draw();return}
   if(b.id==='bKey'){ai=$('key').value.trim();localStorage.setItem('gem_key',ai);alert('Kaydedildi');return}
   if(b.id==='bRc'){rcKey=$('rck').value.trim();localStorage.setItem('rc_key',rcKey);location.reload();return}
   if(b.dataset.tvote){const id=b.dataset.tvote;openVotes[id]=!openVotes[id];draw();return}
@@ -2120,11 +2376,11 @@ document.addEventListener('click',async e=>{
   if(b.id==='bClear'&&db&&confirm('Tüm maçlar silinsin mi?')){const s=await db.collection('matches').get(),s2=await db.collection('rec_files').get(),bt=db.batch();s.forEach(d=>bt.delete(d.ref));s2.forEach(d=>bt.delete(d.ref));await bt.commit();return}
   if(b.id==='bNote'){const pl=$('nplay').value,tx=$('ntxt').value.trim();if(!pl||!tx){alert('Oyuncu seç ve not yaz!');return}if(!chkCap('n')){alert('⚠️ Doğrulamayı tamamla!');return}if(db){try{await db.collection('notes').add({player:pl,text:tx,date:new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),ts:Date.now()});$('ntxt').value=''}catch(err){alert('Hata: '+err.message)}}return}
   if(b.dataset.rcap){genCap(b.dataset.rcap,b.dataset.rcap==='l'?'lcap':'ncap');return}
-  if(b.dataset.prof){who=b.dataset.prof.trim().toLowerCase();tab=3;for(let j=1;j<=12;j++)$('t'+j).classList.toggle('on',j===3);draw();return}
+  if(b.dataset.prof){who=b.dataset.prof.trim().toLowerCase();tab=3;for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',j===3);draw();return}
   if(b.dataset.go){
     const mid=b.dataset.go,tm=matches[mid];
     if(tm)openRecs[recKeyOf(tm)]=true;
-    tab=2;for(let j=1;j<=12;j++)$('t'+j).classList.toggle('on',j===2);draw();
+    tab=2;for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',j===2);draw();
     const el=$('mc_'+mid);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),2200)}
     return;
   }
@@ -2247,7 +2503,19 @@ try{
     uid=u?u.uid:'';
     god=!!(u&&!u.isAnonymous);
     $('up').hidden=!god;
-    if(god){$('login').hidden=true;$('ncap').innerHTML='<small style="color:var(--acc)">🛡️ Yönetici (CAPTCHA muaf)</small>'}
+    if($('t13'))$('t13').hidden=!god;
+    if($('roleBadge')){
+      $('roleBadge').textContent=god?'👑 Yönetici':'👀 Ziyaretçi';
+      $('roleBadge').style.color=god?'var(--gold)':'var(--mut)';
+    }
+    if(god){
+      $('login').hidden=true;
+      $('ncap').innerHTML='<small style="color:var(--acc)">🛡️ Yönetici (CAPTCHA muaf)</small>';
+      logSiteVisit('admin');
+    }else if(tab===13){
+      tab=1;
+      for(let j=1;j<=13;j++)$('t'+j)?.classList.toggle('on',j===1);
+    }
     draw();
   });
   db.collection('matches').onSnapshot(s=>{$('dbErr').textContent='';matches={};s.forEach(d=>matches[d.id]={id:d.id,...d.data()});draw()},err=>{$('dbErr').textContent='Veritabanı okuma hatası: '+err.message});
@@ -2257,6 +2525,8 @@ try{
   db.collection('omb_scores').onSnapshot(s=>{ombScores={};s.forEach(d=>ombScores[d.id]=d.data());if(tab===7)draw()},()=>{});
   db.collection('meta').doc('hl_best').onSnapshot(d=>{if(d.exists)hlBest=d.data();if(tab===8)draw()},()=>{});
   db.collection('meta').doc('who_best').onSnapshot(d=>{if(d.exists)whoBest=d.data();if(tab===10)draw()},()=>{});
+  db.collection('meta').doc('announce').onSnapshot(d=>{siteAnnounce=d.exists?(d.data().text||''):'';drawSide();if(tab===13)draw()},()=>{});
+  db.collection('site_visits').onSnapshot(s=>{siteVisits=[];s.forEach(d=>siteVisits.push({id:d.id,...d.data()}));siteVisits.sort((a,b)=>(b.ts||0)-(a.ts||0));if(tab===13)draw()},()=>{});
   db.collection('captain_stats').onSnapshot(s=>{capStats={};s.forEach(d=>capStats[d.id]=d.data());if(tab===9)draw()},()=>{});
   db.collection('captain_logs').onSnapshot(s=>{capLogs=[];s.forEach(d=>capLogs.push({id:d.id,...d.data()}));capLogs.sort((a,b)=>(b.ts||0)-(a.ts||0));if(tab===9)draw()},()=>{});
   db.collection('first_picks').onSnapshot(s=>{firstPicks={};s.forEach(d=>firstPicks[d.id]=d.data());if(tab===9)draw()},()=>{});
@@ -2370,54 +2640,83 @@ async function parse(bytes){
       if(cur.dead)return;
       cur.ticks++;
       for(const p of r.state.players)if(p.disc&&p.team.id>0){
-        const s=P(p);s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x;s.sx+=p.disc.pos.x;s.sy+=p.disc.pos.y;
-        if(cur.ticks%6===0){
+        const s=P(p);s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x;
+        s.sx+=p.disc.pos.x;s.sy+=p.disc.pos.y;
+        if(cur.ticks%4===0){
           const gx=Math.max(0,Math.min(23,Math.floor(((p.disc.pos.x+cur.maxX)/(2*cur.maxX))*24)));
           const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
           s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+1;
         }
+        if(Math.hypot(p.disc.pos.x-b.pos.x,p.disc.pos.y-b.pos.y)<=p.disc.radius+b.radius+0.25)touch(p.id,false);
       }
       const th=threat(b);
       if(th&&!cur.threat){
-        cur.threat=th;const sh=cur.shots[cur.shots.length-1];
-        if(sh&&sh.t!==th){sh.sh++;cur.threatBy={n:sh.n,t:sh.t}}
-      }else if(!th&&cur.threat){
-        for(const d of cur.pend)if(d.t===cur.threat){d.bl++;cur.saves.push(d.n)}
-        cur.threat=0;cur.pend=[];cur.threatBy=null;
+        cur.threat=th;
+        cur.threatBy=cur.last.find(x=>x.t!==th);
+        cur.shots.filter(s=>s.t!==th).forEach(s=>s.sh++);
+        cur.shots=[];
+      }
+      if(!th&&cur.threat){
+        cur.pend.forEach(s=>{s.bl++;cur.saves.push(s.n)});
+        cur.pend=[];cur.threat=0;cur.threatBy=null;
       }
     }
     const HB=window.HaxballJS||window.nodeHaxball,api=await(typeof HB==='function'?HB():HB);
-    r=api.Replay.read(bytes);r.onTick=tick;r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};
-    r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};
-    if(r.onCollisionDiscVsDisc)r.onCollisionDiscVsDisc=(d1,d2)=>{
-      const p=r.state.players.find(x=>x.disc&&(x.disc.index===d1||x.disc.index===d2));
-      if(p)touch(p.id,false);
-    };
-    while(r.step())clock+=16.6667;
+    r=api.Replay.read(bytes);
+    r.onPlayerBallKick=id=>touch(id,true);
+    r.onPlayerInput=()=>{};r.onPositionsReset=()=>{};r.onTick=tick;
+    let stepCnt=0;
+    while(r.step()){
+      clock+=16.6667;
+      stepCnt++;
+      if(stepCnt>180000)break;
+    }
     close();
   }finally{if(real)Object.defineProperty(performance,'now',real)}
   return out;
 }
+
 $('f').onchange=async e=>{
-  const files=[...e.target.files];if(!files.length)return;
-  $('st').textContent='⏳ Okunuyor...';let ad=0;
-  for(const f of files){
-    try{
+  if(!db||!god)return;
+  $('st').textContent='⏳ Okunuyor...';
+  let add=0,sk=0,nxt=Object.values(matches).reduce((mx,m)=>Math.max(mx,Number(m.no)||0),0);
+  try{
+    for(const f of e.target.files){
       const rawBytes=new Uint8Array(await f.arrayBuffer());
-      const p=await parse(rawBytes),dt=new Date(f.lastModified||Date.now()).toISOString().slice(0,10);
-      let recId='';
-      try{
-        const comp=window.pako?window.pako.deflate(rawBytes):rawBytes;
-        const b64=u8ToB64(comp);
-        if(b64.length<900000){
-          const ref=await db.collection('rec_files').add({file:f.name,date:dt,ts:Date.now(),b64});
-          recId=ref.id;
-        }
-      }catch(re){console.warn('Rec video kaydı atlandı:',re)}
-      let no=Object.keys(matches).length;
-      for(const m of p){no++;await db.collection('matches').add({...m,date:dt,no,file:f.name,recId});ad++}
-    }catch(err){alert(f.name+': '+err.message)}
+      const ms=await parse(rawBytes);
+      let recDocId='';
+      const existingRec=Object.values(recMeta).find(r=>String(r.file||'').trim()===f.name);
+      if(existingRec){
+        recDocId=existingRec.id;
+      }else{
+        try{
+          const comp=window.pako?window.pako.deflate(rawBytes):rawBytes;
+          const b64=u8ToB64(comp);
+          if(b64.length<900000){
+            const ref=await db.collection('rec_files').add({file:f.name,date:new Date(f.lastModified).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),b64,ts:Date.now()});
+            recDocId=ref.id;
+          }
+        }catch(re){}
+      }
+      for(let i=0;i<ms.length;i++){
+        const id=(f.name+'_'+i).replace(/[/.#$[\]]/g,'_');
+        if(matches[id]){sk++;continue}
+        nxt++;
+        await db.collection('matches').doc(id).set({
+          ...ms[i],
+          no:nxt,
+          file:f.name,
+          recId:recDocId,
+          date:new Date(f.lastModified).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})
+        });
+        add++;
+      }
+    }
+    $('st').textContent='✅ '+add+' yeni maç eklendi'+(sk?', '+sk+' zaten vardı.':'.');
+  }catch(err){
+    $('st').textContent='';
+    alert('Okuma hatası: '+err.message);
   }
-  $('st').textContent='✅ '+ad+' maç eklendi!';e.target.value='';
+  e.target.value='';
 };
 </script></body></html>
