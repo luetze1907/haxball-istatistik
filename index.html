@@ -59,11 +59,11 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 .omb-admin{background:var(--card2);border:1px dashed var(--gold);border-radius:8px;padding:10px;margin-top:12px}
 .hl-box{background:linear-gradient(160deg,#1c2620,#141a16);border:2px solid var(--line);border-radius:12px;padding:18px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .hl-val{font-size:32px;font-weight:900;color:var(--gold);margin:4px 0}
-/* Kaptan Köşesi - Gelişmiş 3D Yazı Tura & Yan Panel */
-.cap-layout{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start;margin-top:10px}
+/* Kaptan Köşesi - 1 TL Çift Metalli 3D Para & Yan Panel */
+.cap-layout{display:grid;grid-template-columns:310px 1fr;gap:14px;align-items:start;margin-top:10px}
 @media(max-width:860px){.cap-layout{grid-template-columns:1fr}}
-.coin-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(circle at 50% 35%,#223027,#131915 78%);border:1px solid var(--line);border-radius:14px;perspective:1100px;position:relative;overflow:hidden}
-.coin-wrap{width:146px;height:146px;position:relative;transform-style:preserve-3d;cursor:pointer;transition:transform .25s ease}
+.coin-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 14px;background:radial-gradient(circle at 50% 35%,#223027,#131915 78%);border:1px solid var(--line);border-radius:14px;perspective:1100px;position:relative;overflow:hidden}
+.coin-wrap{width:154px;height:154px;position:relative;transform-style:preserve-3d;cursor:pointer;transition:transform .25s ease}
 .coin-wrap:hover{transform:scale(1.04)}
 .coin-wrap.to-yazi{transform:rotateY(0deg)}
 .coin-wrap.to-tura{transform:rotateY(180deg)}
@@ -71,36 +71,40 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 .coin-wrap.flip-tura{animation:coinFlipTura 1.35s cubic-bezier(.22,.85,.32,1) forwards}
 @keyframes coinFlipYazi{
   0%{transform:translateY(0) rotateY(0deg) rotateX(0deg) scale(1)}
-  35%{transform:translateY(-36px) rotateY(720deg) rotateX(18deg) scale(1.18)}
+  35%{transform:translateY(-38px) rotateY(720deg) rotateX(18deg) scale(1.18)}
   70%{transform:translateY(-14px) rotateY(1440deg) rotateX(-8deg) scale(1.08)}
   100%{transform:translateY(0) rotateY(1800deg) rotateX(0deg) scale(1)}
 }
 @keyframes coinFlipTura{
   0%{transform:translateY(0) rotateY(0deg) rotateX(0deg) scale(1)}
-  35%{transform:translateY(-36px) rotateY(720deg) rotateX(18deg) scale(1.18)}
+  35%{transform:translateY(-38px) rotateY(720deg) rotateX(18deg) scale(1.18)}
   70%{transform:translateY(-14px) rotateY(1440deg) rotateX(-8deg) scale(1.08)}
   100%{transform:translateY(0) rotateY(1980deg) rotateX(0deg) scale(1)}
 }
-.coin-face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none}
-.coin-front{
-  background:radial-gradient(circle at 30% 25%,#fef9c3 0%,#fde047 28%,#eab308 68%,#a16207 100%);
-  border:6px dashed #fef08a;
-  box-shadow:0 0 0 4px #b45309,0 14px 30px rgba(0,0,0,.55),inset 0 0 18px rgba(120,53,15,.55);
-  color:#422006;
+/* 1 TL Bimetallic (Dış halka gümüş/nikel, iç göbek pirinç/altın) */
+.coin-face{
+  position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;align-items:center;justify-content:center;user-select:none;
+  background:radial-gradient(circle at 30% 25%,#f8fafc 0%,#cbd5e1 45%,#64748b 100%);
+  border:5px dashed #e2e8f0;
+  box-shadow:0 0 0 3px #334155,0 14px 28px rgba(0,0,0,.6),inset 0 0 12px rgba(15,23,42,.5);
 }
-.coin-back{
-  transform:rotateY(180deg);
-  background:radial-gradient(circle at 30% 25%,#f8fafc 0%,#e2e8f0 32%,#94a3b8 72%,#475569 100%);
-  border:6px dashed #f1f5f9;
-  box-shadow:0 0 0 4px #334155,0 14px 30px rgba(0,0,0,.55),inset 0 0 18px rgba(15,23,42,.5);
-  color:#0f172a;
+.coin-back{transform:rotateY(180deg)}
+.tl-outer-txt{position:absolute;top:7px;font-size:9px;font-weight:900;letter-spacing:1.6px;color:#1e293b;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.tl-outer-bot{position:absolute;bottom:7px;font-size:9px;font-weight:900;letter-spacing:1.6px;color:#1e293b;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.tl-core{
+  width:104px;height:104px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#fef9c3 0%,#fde047 35%,#eab308 75%,#a16207 100%);
+  border:2px solid #92400e;
+  box-shadow:inset 0 2px 6px rgba(255,255,255,.65),inset 0 -3px 8px rgba(120,53,15,.55);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;color:#422006;position:relative;
 }
-.coin-ring{width:112px;height:112px;border-radius:50%;border:2px solid rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.coin-title{font-size:24px;font-weight:900;letter-spacing:2px;text-shadow:0 1px 0 rgba(255,255,255,.55)}
-.coin-sub{font-size:10px;font-weight:800;letter-spacing:1.5px;opacity:.72}
+.tl-num{font-size:34px;font-weight:900;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.tl-unit{font-size:10px;font-weight:900;letter-spacing:1px;margin-top:2px}
+.tl-brand{font-size:9px;font-weight:900;letter-spacing:1.4px;background:rgba(66,32,6,.12);padding:1px 6px;border-radius:8px;margin-top:3px}
 .coin-shadow{width:96px;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),transparent 72%);margin-top:12px;transition:.3s}
 .coin-shadow.air{transform:scale(.6);opacity:.35}
-.cap-panel{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.cap-panel{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 /* Kim Bu? */
 .who-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}
 .who-btn{padding:12px;font-size:15px;font-weight:700;background:var(--card2);border:2px solid var(--line);border-radius:10px}
@@ -193,7 +197,7 @@ const pbtn=n=>'<button type="button" class="plink" data-prof="'+esc(n)+'">'+esc(
 const COLS=[['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['cl','Clutch'],['sh','Şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['avg','Ort.'],['pt','Puan']];
 const EFIELDS=['g','a','sv','bl','cs','cl','sh','ps','to','k','og'];
 const MVP_BONUS=0.5;
-let ai=localStorage.getItem('gem_key')||'',rcKey=localStorage.getItem('rc_key')||'',db=null,auth=null,matches={},notes=[],ombScores={},hlBest={streak:0,by:'-'},whoBest={streak:0,by:'-'},capStats={},capLogs=[],tierVotes={},tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,aiC={},ans={l:0,n:0},wId={l:null,n:null},editMid='',openMaps={},mapState={},ombGame=null,hlGame=null,whoGame=null,capCoin={side:'',spinning:false,count:0},capForm={a:'',b:'',win:'a'},tierDraft={},tierSel='';
+let ai=localStorage.getItem('gem_key')||'',rcKey=localStorage.getItem('rc_key')||'',db=null,auth=null,matches={},notes=[],ombScores={},hlBest={streak:0,by:'-'},whoBest={streak:0,by:'-'},capStats={},capLogs=[],firstPicks={},tierVotes={},tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,aiC={},ans={l:0,n:0},wId={l:null,n:null},editMid='',openMaps={},mapState={},ombGame=null,hlGame=null,whoGame=null,capCoin={side:'',spinning:false,count:0},capForm={a:'',b:'',coinWin:'a',bo5Win:'a'},fpIn='',tierDraft={},tierSel='';
 if($('key'))$('key').value=ai;if($('rck'))$('rck').value=rcKey;
 
 function genCap(s,cid){const a=1+Math.floor(Math.random()*9),b=1+Math.floor(Math.random()*9);ans[s]=a+b;const el=$(cid);if(el)el.innerHTML='<div class="cap"><span>⚽ <b>'+a+' + '+b+' = ?</b></span><div><input type="number" id="ci_'+s+'"> <button type="button" data-rcap="'+s+'">🔄</button></div></div>'}
@@ -655,7 +659,7 @@ async function guessHl(dir){
   }
 }
 
-// Kaptan Köşesi - Tamamen Rastgele 3D Yazı Tura + Elle Kaptanlık Düellosu Kaydı
+// Kaptan Köşesi - 1 TL 3D Yazı Tura + Kaptanlık & BO5 + İlk Pick Kaydı
 function cryptoFlip(){
   if(window.crypto&&window.crypto.getRandomValues){
     const u=new Uint32Array(1);
@@ -677,53 +681,91 @@ function flipCaptainCoin(){
 async function saveCaptainMatch(){
   const nA=($('capInA')?.value||capForm.a||'').trim();
   const nB=($('capInB')?.value||capForm.b||'').trim();
-  const wSide=$('capInWin')?.value||capForm.win||'a';
+  const cSide=$('capInCoin')?.value||capForm.coinWin||'a';
+  const bSide=$('capInBo5')?.value||capForm.bo5Win||'a';
   if(!nA||!nB){alert('İki kaptanın da adını yaz!');return}
   if(nA.toLowerCase()===nB.toLowerCase()){alert('Kaptan isimleri farklı olmalı!');return}
   if(!db){alert('Veritabanı bağlantısı kurulamadı!');return}
-  const winName=wSide==='a'?nA:nB;
-  const loseName=wSide==='a'?nB:nA;
-  const kW=winName.toLowerCase(),kL=loseName.toLowerCase();
-  const cW=capStats[kW]||{name:winName,cap:0,wins:0,losses:0};
-  const cL=capStats[kL]||{name:loseName,cap:0,wins:0,losses:0};
+
+  const coinWin=cSide==='a'?nA:nB,coinLose=cSide==='a'?nB:nA;
+  const bo5Win=bSide==='a'?nA:nB,bo5Lose=bSide==='a'?nB:nA;
+  const kA=nA.toLowerCase(),kB=nB.toLowerCase();
+  const stA=capStats[kA]||{name:nA,cap:0,coinW:0,coinL:0,bo5W:0,bo5L:0};
+  const stB=capStats[kB]||{name:nB,cap:0,coinW:0,coinL:0,bo5W:0,bo5L:0};
+
   try{
     const bt=db.batch();
-    bt.set(db.collection('captain_stats').doc(kW),{name:winName,cap:(cW.cap||0)+1,wins:(cW.wins||0)+1,losses:cW.losses||0},{merge:true});
-    bt.set(db.collection('captain_stats').doc(kL),{name:loseName,cap:(cL.cap||0)+1,wins:cL.wins||0,losses:(cL.losses||0)+1},{merge:true});
+    bt.set(db.collection('captain_stats').doc(kA),{
+      name:nA,
+      cap:(stA.cap||0)+1,
+      coinW:(stA.coinW||(stA.wins||0))+(cSide==='a'?1:0),
+      coinL:(stA.coinL||(stA.losses||0))+(cSide==='b'?1:0),
+      bo5W:(stA.bo5W||0)+(bSide==='a'?1:0),
+      bo5L:(stA.bo5L||0)+(bSide==='b'?1:0)
+    },{merge:true});
+    bt.set(db.collection('captain_stats').doc(kB),{
+      name:nB,
+      cap:(stB.cap||0)+1,
+      coinW:(stB.coinW||(stB.wins||0))+(cSide==='b'?1:0),
+      coinL:(stB.coinL||(stB.losses||0))+(cSide==='a'?1:0),
+      bo5W:(stB.bo5W||0)+(bSide==='b'?1:0),
+      bo5L:(stB.bo5L||0)+(bSide==='a'?1:0)
+    },{merge:true});
     await bt.commit();
     await db.collection('captain_logs').add({
-      a:nA,b:nB,win:winName,lose:loseName,
+      a:nA,b:nB,coinWin,coinLose,bo5Win,bo5Lose,
       date:new Date().toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
       ts:Date.now()
     });
     const stEl=$('capSaveSt');
-    if(stEl){stEl.textContent='✅ Kaydedildi: '+winName+' kazandı!';setTimeout(()=>{if($('capSaveSt'))$('capSaveSt').textContent=''},3000)}
+    if(stEl){stEl.textContent='✅ Kaydedildi: Yazı Tura '+coinWin+' · BO5 Şampiyonu '+bo5Win;setTimeout(()=>{if($('capSaveSt'))$('capSaveSt').textContent=''},3500)}
   }catch(e){
-    alert('Kaydetme hatası (Firebase kurallarını kontrol et): '+e.message);
+    alert('Kaydetme hatası: '+e.message);
   }
 }
 async function deleteCaptainLog(logId){
   if(!db||!god)return;
   const lg=capLogs.find(x=>x.id===logId);
-  if(!lg||!confirm('Bu kaptanlık kaydı silinsin ve puanlardan düşülsün mü?'))return;
+  if(!lg||!confirm('Bu kaptanlık kaydı silinsin ve istatistiklerden düşülsün mü?'))return;
   try{
     const bt=db.batch();
-    const kW=String(lg.win||'').trim().toLowerCase();
-    const kL=String(lg.lose||(lg.win===lg.a?lg.b:lg.a)||'').trim().toLowerCase();
-    if(capStats[kW]){
-      const c=capStats[kW];
-      const nCap=Math.max(0,(c.cap||0)-1),nW=Math.max(0,(c.wins||0)-1);
-      if(nCap===0)bt.delete(db.collection('captain_stats').doc(kW));
-      else bt.set(db.collection('captain_stats').doc(kW),{...c,cap:nCap,wins:nW});
+    const kA=String(lg.a||'').trim().toLowerCase();
+    const kB=String(lg.b||'').trim().toLowerCase();
+    if(capStats[kA]){
+      const c=capStats[kA],nCap=Math.max(0,(c.cap||0)-1);
+      if(nCap===0)bt.delete(db.collection('captain_stats').doc(kA));
+      else bt.set(db.collection('captain_stats').doc(kA),{
+        ...c,cap:nCap,
+        coinW:Math.max(0,(c.coinW||(c.wins||0))-(lg.coinWin===lg.a||lg.win===lg.a?1:0)),
+        coinL:Math.max(0,(c.coinL||(c.losses||0))-(lg.coinLose===lg.a||lg.lose===lg.a?1:0)),
+        bo5W:Math.max(0,(c.bo5W||0)-(lg.bo5Win===lg.a?1:0)),
+        bo5L:Math.max(0,(c.bo5L||0)-(lg.bo5Lose===lg.a?1:0))
+      });
     }
-    if(capStats[kL]){
-      const c=capStats[kL];
-      const nCap=Math.max(0,(c.cap||0)-1),nL=Math.max(0,(c.losses||0)-1);
-      if(nCap===0)bt.delete(db.collection('captain_stats').doc(kL));
-      else bt.set(db.collection('captain_stats').doc(kL),{...c,cap:nCap,losses:nL});
+    if(capStats[kB]){
+      const c=capStats[kB],nCap=Math.max(0,(c.cap||0)-1);
+      if(nCap===0)bt.delete(db.collection('captain_stats').doc(kB));
+      else bt.set(db.collection('captain_stats').doc(kB),{
+        ...c,cap:nCap,
+        coinW:Math.max(0,(c.coinW||(c.wins||0))-(lg.coinWin===lg.b||lg.win===lg.b?1:0)),
+        coinL:Math.max(0,(c.coinL||(c.losses||0))-(lg.coinLose===lg.b||lg.lose===lg.b?1:0)),
+        bo5W:Math.max(0,(c.bo5W||0)-(lg.bo5Win===lg.b?1:0)),
+        bo5L:Math.max(0,(c.bo5L||0)-(lg.bo5Lose===lg.b?1:0))
+      });
     }
     bt.delete(db.collection('captain_logs').doc(logId));
     await bt.commit();
+  }catch(e){alert('Hata: '+e.message)}
+}
+async function addFirstPick(){
+  const nm=($('fpInput')?.value||fpIn||'').trim();
+  if(!nm){alert('İlk pick seçilen oyuncunun adını yaz!');return}
+  if(!db){alert('Veritabanı bağlantısı yok!');return}
+  const k=nm.toLowerCase();
+  const cur=firstPicks[k]||{name:nm,count:0};
+  try{
+    await db.collection('first_picks').doc(k).set({name:nm,count:(cur.count||0)+1},{merge:true});
+    fpIn='';if($('fpInput'))$('fpInput').value='';
   }catch(e){alert('Hata: '+e.message)}
 }
 
@@ -1012,25 +1054,37 @@ function draw(){
   else if(tab===9){
     const allP=agg(Object.values(matches)).sort((a,b)=>a.n.localeCompare(b.n));
     const dlOpts=allP.map(x=>'<option value="'+esc(x.n)+'">').join('');
-    const cList=Object.values(capStats).sort((a,b)=>(b.cap||0)-(a.cap||0)||(b.wins||0)-(a.wins||0));
+    const cList=Object.values(capStats).sort((a,b)=>(b.bo5W||0)-(a.bo5W||0)||(b.cap||0)-(a.cap||0));
+    const fpList=Object.values(firstPicks).sort((a,b)=>(b.count||0)-(a.count||0)||a.name.localeCompare(b.name));
     const coinCls=capCoin.spinning?(capCoin.side==='YAZI'?'flip-yazi':'flip-tura'):(capCoin.side==='TURA'?'to-tura':'to-yazi');
 
     let h='<div class="c">'
       +'<h3 style="margin:0 0 4px">🪙 Kaptan Köşesi</h3>'
-      +'<small>Solda kriptografik %50-%50 yazı tura at, sağda kaptanlık düellolarını kaydet ve istatistikleri takip et!</small>'
+      +'<small>1 TL Haxball parasıyla yazı tura at; sağda kaptanlık düellolarını, BO5 şampiyonlarını ve İlk Pick (1st Pick) sayılarını kaydet!</small>'
       +'<datalist id="capDatalist">'+dlOpts+'</datalist>'
       +'<div class="cap-layout">'
-      // SOL: Sadece Yazı Tura
+
+      // SOL: 1 TL Çift Metalli 3D Yazı Tura
       +'<div class="coin-stage">'
-      +'<small style="letter-spacing:1.5px;font-weight:700;margin-bottom:14px;color:var(--gold)">⚡ KAPTAN YAZI TURASI</small>'
+      +'<small style="letter-spacing:1.5px;font-weight:700;margin-bottom:14px;color:var(--gold)">⚡ 1 TL YAZI TURA</small>'
       +'<div class="coin-wrap '+coinCls+'" id="coinClick" title="Çevirmek için tıkla">'
-      +'<div class="coin-face coin-front"><div class="coin-ring"><span class="coin-title">YAZI</span><span class="coin-sub">HALI SAHA</span></div></div>'
-      +'<div class="coin-face coin-back"><div class="coin-ring"><span class="coin-title">TURA</span><span class="coin-sub">HALI SAHA</span></div></div>'
+      // Ön yüz: YAZI (1 Türk Lirası)
+      +'<div class="coin-face coin-front">'
+      +'<span class="tl-outer-txt">TÜRKİYE CUMHURİYETİ</span>'
+      +'<div class="tl-core"><span class="tl-num">1</span><span class="tl-unit">TÜRK LİRASI</span><span class="tl-brand">HAXBALL · YAZI</span></div>'
+      +'<span class="tl-outer-bot">★ 2026 ★</span>'
+      +'</div>'
+      // Arka yüz: TURA (Ay-Yıldız & Haxball)
+      +'<div class="coin-face coin-back">'
+      +'<span class="tl-outer-txt">HAXBALL LİGİ</span>'
+      +'<div class="tl-core"><span style="font-size:28px;line-height:1">☪️</span><span class="tl-unit" style="font-size:15px;margin-top:3px">TURA</span><span class="tl-brand">HAXBALL</span></div>'
+      +'<span class="tl-outer-bot">★ KAPTANLIK ★</span>'
+      +'</div>'
       +'</div>'
       +'<div class="coin-shadow '+(capCoin.spinning?'air':'')+'"></div>'
       +'<div style="margin-top:14px;min-height:28px;text-align:center">'
       +(capCoin.spinning
-        ?'<b style="color:var(--gold);letter-spacing:1px">Para havada dönüyor...</b>'
+        ?'<b style="color:var(--gold);letter-spacing:1px">1 TL havada dönüyor...</b>'
         :(capCoin.side
           ?'<span class="award mvp" style="font-size:15px">Sonuç: <b>'+capCoin.side+'</b>'+(capCoin.count>1?' <small>(#'+capCoin.count+')</small>':'')+'</span>'
           :'<small>Paraya veya aşağıdaki butona tıkla</small>'))
@@ -1038,42 +1092,71 @@ function draw(){
       +'<button type="button" id="bFlipCoin" class="on" style="margin-top:12px;width:100%;font-size:15px;padding:10px"'+(capCoin.spinning?' disabled':'')+'>🪙 Yazı Tura At</button>'
       +'</div>'
 
-      // SAĞ: Kaptan İsimleri & İstatistik Girişi
+      // SAĞ: Kaptanlık & BO5 + İlk Pick Kaydı ve Tablolar
+      +'<div>'
       +'<div class="cap-panel">'
-      +'<h4 style="margin:0 0 6px;color:var(--acc)">👑 Kaptanlık Düellosu Kaydet</h4>'
-      +'<small>Seslide belirlediğiniz kaptanları ve yazı turayı kimin kazandığını gir, istatistiklere işlensin:</small>'
-      +'<div class="grid2" style="margin-top:10px">'
+      +'<h4 style="margin:0 0 6px;color:var(--acc)">👑 Kaptanlık & BO5 Serisi Kaydet</h4>'
+      +'<small>Kaptanları, yazı turayı kimin kazandığını ve BO5 serisini hangi kaptanın aldığını seçip kaydet:</small>'
+      +'<div class="grid2" style="margin-top:8px">'
       +'<div><small>1. Kaptan</small><input type="text" id="capInA" list="capDatalist" placeholder="1. kaptan nicki..." value="'+esc(capForm.a)+'" style="width:100%;margin-top:3px"></div>'
       +'<div><small>2. Kaptan</small><input type="text" id="capInB" list="capDatalist" placeholder="2. kaptan nicki..." value="'+esc(capForm.b)+'" style="width:100%;margin-top:3px"></div>'
       +'</div>'
-      +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:6px">'
-      +'<div style="flex:1;min-width:170px"><small>🏆 Yazı Turayı Kazanan (İlk Seçim)</small>'
-      +'<select id="capInWin" style="width:100%;margin-top:3px">'
-      +'<option value="a"'+(capForm.win==='a'?' selected':'')+'>1. Kaptan'+(capForm.a?' ('+esc(capForm.a)+')':'')+' Kazandı</option>'
-      +'<option value="b"'+(capForm.win==='b'?' selected':'')+'>2. Kaptan'+(capForm.b?' ('+esc(capForm.b)+')':'')+' Kazandı</option>'
+      +'<div class="grid2" style="margin-top:6px">'
+      +'<div><small>🪙 Yazı Turayı Kazanan (İlk Seçim)</small>'
+      +'<select id="capInCoin" style="width:100%;margin-top:3px">'
+      +'<option value="a"'+(capForm.coinWin==='a'?' selected':'')+'>1. Kaptan'+(capForm.a?' ('+esc(capForm.a)+')':'')+'</option>'
+      +'<option value="b"'+(capForm.coinWin==='b'?' selected':'')+'>2. Kaptan'+(capForm.b?' ('+esc(capForm.b)+')':'')+'</option>'
       +'</select></div>'
-      +'<button type="button" id="bCapSave" class="on" style="padding:8px 14px">💾 Kaptanlığı Kaydet</button>'
+      +'<div><small>🏆 BO5 Serisini Kazanan Kaptan</small>'
+      +'<select id="capInBo5" style="width:100%;margin-top:3px">'
+      +'<option value="a"'+(capForm.bo5Win==='a'?' selected':'')+'>1. Kaptan'+(capForm.a?' ('+esc(capForm.a)+')':'')+'</option>'
+      +'<option value="b"'+(capForm.bo5Win==='b'?' selected':'')+'>2. Kaptan'+(capForm.b?' ('+esc(capForm.b)+')':'')+'</option>'
+      +'</select></div>'
       +'</div>'
+      +'<button type="button" id="bCapSave" class="on" style="margin-top:8px;width:100%">💾 Kaptanlık & BO5 Sonucunu Kaydet</button>'
       +'<div id="capSaveSt" style="color:var(--acc);font-weight:700;font-size:12px;margin-top:6px"></div>'
 
       +'<hr style="border:none;border-top:1px solid var(--line);margin:14px 0">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">'
-      +'<h4 style="margin:0">📊 Kaptanlık & Yazı Tura Skorboardu</h4>'
+      +'<h4 style="margin:0">📊 Kaptanlık & BO5 Skorboardu</h4>'
       +(god?'<button type="button" id="bCapResetAll" class="dng" style="padding:2px 8px">🗑️ Tümünü Sıfırla</button>':'')
       +'</div>'
-      +(cList.length?'<table><thead><tr><th>#</th><th>Kaptan</th><th>🎖️ Kaptanlık</th><th>🏆 Kazanma</th><th>❌ Kaybetme</th><th>📊 Kazanma %</th></tr></thead><tbody>'
+      +(cList.length?'<table><thead><tr><th>#</th><th>Kaptan</th><th>🎖️ Kaptanlık</th><th>🪙 Yazı Tura %</th><th>🏆 BO5 G</th><th>❌ BO5 M</th><th>📈 BO5 Kazanma %</th></tr></thead><tbody>'
         +cList.map((r,i)=>{
-          const tot=(r.wins||0)+(r.losses||0);
-          const rate=tot>0?Math.round(((r.wins||0)/tot)*100):0;
-          return'<tr><td>'+(i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td><b>'+(r.cap||0)+'</b></td><td style="color:var(--acc);font-weight:700">'+(r.wins||0)+'</td><td style="color:var(--dng)">'+(r.losses||0)+'</td><td style="color:var(--gold);font-weight:700">%'+rate+'</td></tr>';
+          const cw=r.coinW||(r.wins||0),cl=r.coinL||(r.losses||0),cTot=cw+cl;
+          const cRate=cTot>0?Math.round((cw/cTot)*100):0;
+          const bw=r.bo5W||0,bl=r.bo5L||0,bTot=bw+bl;
+          const bRate=bTot>0?Math.round((bw/bTot)*100):0;
+          return'<tr><td>'+(i+1)+'</td><td><b>'+esc(r.name)+'</b></td><td><b>'+(r.cap||0)+'</b></td><td>%'+cRate+' <small>('+cw+'/'+cTot+')</small></td><td style="color:var(--acc);font-weight:700">'+bw+'</td><td style="color:var(--dng)">'+bl+'</td><td style="color:var(--gold);font-weight:700">%'+bRate+'</td></tr>';
         }).join('')
-        +'</tbody></table>':'<small>Henüz kaydedilmiş kaptanlık düellosu yok.</small>')
+        +'</tbody></table>':'<small>Henüz kaydedilmiş kaptanlık kaydı yok.</small>')
 
-      +(capLogs.length?'<h4 style="margin:14px 0 6px;color:var(--mut)">🕒 Son Kaptanlık Düelloları</h4>'
-        +capLogs.slice(0,12).map(l=>{
-          const loseNm=l.lose||(l.win===l.a?l.b:l.a);
-          return'<div class="prow"><span>🏆 <b style="color:var(--acc)">'+esc(l.win)+'</b> vs <span style="color:var(--mut)">'+esc(loseNm)+'</span></span><span><small>'+esc(l.date||'')+'</small>'+(god?' <button type="button" class="dng" style="padding:1px 6px;margin-left:4px" data-dcap="'+esc(l.id)+'">✕</button>':'')+'</span></div>';
+      +(capLogs.length?'<h4 style="margin:14px 0 6px;color:var(--mut)">🕒 Son Kaptanlık & BO5 Kayıtları</h4>'
+        +capLogs.slice(0,10).map(l=>{
+          const cW=l.coinWin||l.win||'-',bW=l.bo5Win||'-';
+          return'<div class="prow"><span><b>'+esc(l.a)+'</b> vs <b>'+esc(l.b)+'</b> · 🪙 <span style="color:var(--gold)">'+esc(cW)+'</span> · 🏆 <b style="color:var(--acc)">'+esc(bW)+'</b></span><span><small>'+esc(l.date||'')+'</small>'+(god?' <button type="button" class="dng" style="padding:1px 6px;margin-left:4px" data-dcap="'+esc(l.id)+'">✕</button>':'')+'</span></div>';
         }).join(''):'')
+      +'</div>'
+
+      // İLK PICK (1st Pick) BÖLÜMÜ
+      +'<div class="cap-panel">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">'
+      +'<h4 style="margin:0;color:var(--gold)">⭐ İlk Pick (1st Pick) Alınma Sayısı</h4>'
+      +(god?'<button type="button" id="bFpResetAll" class="dng" style="padding:2px 8px">🗑️ Sıfırla</button>':'')
+      +'</div>'
+      +'<small>Kaptanların ilk sıradan seçtiği oyuncuyu ekle:</small>'
+      +'<div style="display:flex;gap:6px;margin-top:8px">'
+      +'<input type="text" id="fpInput" list="capDatalist" placeholder="İlk seçilen oyuncu nicki..." value="'+esc(fpIn)+'" style="flex:1">'
+      +'<button type="button" id="bFpAdd" class="on">+1 İlk Pick Ekle</button>'
+      +'</div>'
+      +(fpList.length?'<table style="margin-top:10px"><thead><tr><th>#</th><th>Oyuncu</th><th>⭐ İlk Pick Sayısı</th>'+(god?'<th>İşlem</th>':'')+'</tr></thead><tbody>'
+        +fpList.map((r,i)=>{
+          const k=r.name.toLowerCase();
+          return'<tr><td>'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1))+'</td><td>'+pbtn(r.name)+'</td><td style="color:var(--gold);font-weight:700">'+(r.count||0)+' kez</td>'+(god?'<td><button type="button" style="padding:1px 6px" data-fpdec="'+esc(k)+'">-1</button> <button type="button" class="dng" style="padding:1px 6px" data-fpdel="'+esc(k)+'">✕</button></td>':'')+'</tr>';
+        }).join('')
+        +'</tbody></table>':'<div style="margin-top:8px"><small>Henüz ilk pick kaydı girilmedi.</small></div>')
+      +'</div>'
+
       +'</div></div></div>';
     v.innerHTML=h;
   }
@@ -1182,7 +1265,7 @@ function draw(){
 }
 
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('button,#coinClick,[data-prof],[data-go],[data-s],[data-ms],[data-edit],[data-save],[data-del],[data-dn],[data-dcap],[data-pool],[data-rcap],[data-tmap],[data-mmode],[data-ombpick],[data-hl],[data-whopick],[data-tdrag],[data-tdrop],[data-tassign]');if(!b)return;
+  const b=e.target.closest('button,#coinClick,[data-prof],[data-go],[data-s],[data-ms],[data-edit],[data-save],[data-del],[data-dn],[data-dcap],[data-fpdec],[data-fpdel],[data-pool],[data-rcap],[data-tmap],[data-mmode],[data-ombpick],[data-hl],[data-whopick],[data-tdrag],[data-tdrop],[data-tassign]');if(!b)return;
   if(b.id==='bGuest'){if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulamayı tamamla!';return}$('login').hidden=true;draw();return}
   if(b.id==='bAdm'){if(!chkCap('l')){$('lerr').textContent='⚠️ Doğrulamayı tamamla!';return}if(!auth){$('lerr').textContent='Firebase bekleniyor...';return}try{await auth.signInWithEmailAndPassword('admin@haxball.com',$('pw').value);$('pw').value='';$('lerr').textContent=''}catch(err){$('lerr').textContent='Hata: '+err.message}return}
   if(b.id==='bOut'){if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false;if(!rcKey)genCap('l','lcap');return}
@@ -1199,9 +1282,26 @@ document.addEventListener('click',async e=>{
   if(b.id==='bCapSave'){await saveCaptainMatch();return}
   if(b.dataset.dcap){await deleteCaptainLog(b.dataset.dcap);return}
   if(b.id==='bCapResetAll'&&db&&god){
-    if(confirm('Tüm kaptanlık ve yazı tura kayıtları sıfırlansın mı?')){
+    if(confirm('Tüm kaptanlık ve BO5 kayıtları sıfırlansın mı?')){
       const s1=await db.collection('captain_stats').get(),s2=await db.collection('captain_logs').get(),bt=db.batch();
       s1.forEach(d=>bt.delete(d.ref));s2.forEach(d=>bt.delete(d.ref));await bt.commit();
+    }
+    return;
+  }
+  if(b.id==='bFpAdd'){await addFirstPick();return}
+  if(b.dataset.fpdec&&db&&god){
+    const k=b.dataset.fpdec,c=firstPicks[k];if(!c)return;
+    if((c.count||0)<=1)await db.collection('first_picks').doc(k).delete();
+    else await db.collection('first_picks').doc(k).update({count:c.count-1});
+    return;
+  }
+  if(b.dataset.fpdel&&db&&god){
+    if(confirm('Bu oyuncunun İlk Pick kaydı silinsin mi?'))await db.collection('first_picks').doc(b.dataset.fpdel).delete();
+    return;
+  }
+  if(b.id==='bFpResetAll'&&db&&god){
+    if(confirm('Tüm İlk Pick kayıtları sıfırlansın mı?')){
+      const s=await db.collection('first_picks').get(),bt=db.batch();s.forEach(d=>bt.delete(d.ref));await bt.commit();
     }
     return;
   }
@@ -1304,17 +1404,22 @@ document.addEventListener('dragstart',e=>{const el=e.target.closest('[data-tdrag
 document.addEventListener('dragover',e=>{if(e.target.closest('[data-tdrop]'))e.preventDefault()});
 document.addEventListener('drop',e=>{const dz=e.target.closest('[data-tdrop]');if(dz&&dragKey){e.preventDefault();const t=dz.dataset.tdrop;if(t)tierDraft[dragKey]=t;else delete tierDraft[dragKey];dragKey='';tierSel='';draw()}});
 
+function syncCapSelectLabels(){
+  const aTxt=capForm.a.trim()?' ('+capForm.a.trim()+')':'';
+  const bTxt=capForm.b.trim()?' ('+capForm.b.trim()+')':'';
+  for(const id of['capInCoin','capInBo5']){
+    const sel=$(id);
+    if(sel){
+      if(sel.options[0])sel.options[0].text='1. Kaptan'+aTxt;
+      if(sel.options[1])sel.options[1].text='2. Kaptan'+bTxt;
+    }
+  }
+}
+
 document.addEventListener('input',e=>{
-  if(e.target.id==='capInA'){
-    capForm.a=e.target.value;
-    const sel=$('capInWin');
-    if(sel&&sel.options[0])sel.options[0].text='1. Kaptan'+(capForm.a.trim()?' ('+capForm.a.trim()+')':'')+' Kazandı';
-  }
-  if(e.target.id==='capInB'){
-    capForm.b=e.target.value;
-    const sel=$('capInWin');
-    if(sel&&sel.options[1])sel.options[1].text='2. Kaptan'+(capForm.b.trim()?' ('+capForm.b.trim()+')':'')+' Kazandı';
-  }
+  if(e.target.id==='capInA'){capForm.a=e.target.value;syncCapSelectLabels()}
+  if(e.target.id==='capInB'){capForm.b=e.target.value;syncCapSelectLabels()}
+  if(e.target.id==='fpInput')fpIn=e.target.value;
   if(e.target.classList.contains('einp')&&e.target.dataset.ei&&editMid&&matches[editMid]){
     const idx=+e.target.dataset.ei,pl=(matches[editMid].players||[]).map(p=>({...p}));
     document.querySelectorAll('#mc_'+CSS.escape(editMid)+' .einp[data-ei="'+idx+'"]').forEach(inp=>{pl[idx][inp.dataset.ef]=Math.max(0,Math.round(Number(inp.value)||0))});
@@ -1322,7 +1427,8 @@ document.addEventListener('input',e=>{
   }
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='capInWin')capForm.win=e.target.value;
+  if(e.target.id==='capInCoin')capForm.coinWin=e.target.value;
+  if(e.target.id==='capInBo5')capForm.bo5Win=e.target.value;
   if(e.target.id==='period'){period=e.target.value;draw()}
   if(e.target.id==='psel'){who=e.target.value;draw()}
   if(e.target.id==='sA'){vsA=e.target.value;draw()}
@@ -1358,6 +1464,7 @@ try{
   db.collection('meta').doc('who_best').onSnapshot(d=>{if(d.exists)whoBest=d.data();if(tab===10)draw()},()=>{});
   db.collection('captain_stats').onSnapshot(s=>{capStats={};s.forEach(d=>capStats[d.id]=d.data());if(tab===9)draw()},()=>{});
   db.collection('captain_logs').onSnapshot(s=>{capLogs=[];s.forEach(d=>capLogs.push({id:d.id,...d.data()}));capLogs.sort((a,b)=>(b.ts||0)-(a.ts||0));if(tab===9)draw()},()=>{});
+  db.collection('first_picks').onSnapshot(s=>{firstPicks={};s.forEach(d=>firstPicks[d.id]=d.data());if(tab===9)draw()},()=>{});
   db.collection('tier_votes').onSnapshot(s=>{tierVotes={};s.forEach(d=>tierVotes[d.id]=d.data());if(tab===11)draw()},()=>{});
 }catch(e){$('dbErr').textContent='Firebase bağlantı hatası: '+e.message}
 
