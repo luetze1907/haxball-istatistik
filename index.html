@@ -16,8 +16,11 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 #login{position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-content:center;text-align:center;padding:16px}#login[hidden]{display:none}
 .plink{background:none;border:none;padding:0;color:var(--acc);font-weight:700;text-decoration:underline;cursor:pointer}
 .nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin:10px 0}.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0}
-.statbox,.recbox{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px}.recbox{border-left:4px solid var(--gold)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}
+.statbox,.recbox{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.recbox{border-left:4px solid var(--gold)}
+.statbox small,.recbox small{display:block;margin-bottom:4px;font-size:12px}
+.statbox b,.recbox b{display:block;font-size:16px;color:var(--fg)}
 .awards{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.award{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px}.award.mvp{border-color:var(--gold)}
 .mcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:14px;margin:14px 0;overflow-x:auto}
 .mnum{background:var(--acc);color:#101512;font-weight:800;padding:3px 9px;border-radius:6px;margin-right:8px}
@@ -112,118 +115,4 @@ function getM(){
   if(period==='all')return all;
   const cut=Date.now()-(period==='week'?7:30)*864e5;
   return all.filter(m=>{
-    const s=String(m.date||'');
-    const iso=s.match(/(\d{4})-(\d\d)-(\d\d)/);
-    if(iso)return new Date(iso[1]+'-'+iso[2]+'-'+iso[3]).getTime()>=cut;
-    const tr=s.match(/(\d{1,2})\.(\d{1,2})/);
-    if(tr)return new Date(new Date().getFullYear(),Number(tr[2])-1,Number(tr[1])).getTime()>=cut;
-    return true;
-  });
-}
-function awards(m){const sc=(m.players||[]).map(p=>({...p,pt:pts(p)})).sort((a,b)=>b.pt-a.pt||b.g-a.g);return{mvp:sc[0],r:sc.filter(p=>p.t===1)[0],b:sc.filter(p=>p.t===2)[0]}}
-function agg(list){const mp={};for(const m of list){const aw=awards(m),wt=(m.red||0)>(m.blue||0)?1:(m.blue||0)>(m.red||0)?2:0;for(const p of(m.players||[])){if(!p||!p.n)continue;const k=String(p.n).trim().toLowerCase();if(!mp[k])mp[k]={key:k,n:p.n,m:0,g:0,a:0,sv:0,bl:0,cs:0,cl:0,sh:0,ps:0,to:0,k:0,og:0,w:0,mvp:0,pt:0};const u=mp[k];u.n=p.n;u.m++;for(const f of['g','a','sv','bl','cs','cl','sh','ps','to','k','og'])u[f]+=(p[f]||0);if(wt&&p.t===wt)u.w++;if(aw.mvp&&String(aw.mvp.n).trim().toLowerCase()===k)u.mvp++;u.pt=+(u.pt+pts(p)).toFixed(2)}}return Object.values(mp)}
-
-function drawSide(){
-  const ag=agg(getM()),pb=$('pulse');
-  if(pb)pb.innerHTML=ag.length?[['👑 Puan','pt'],['⚽ Gol','g'],['🎯 Asist','a'],['🧤 Kurtarış','sv'],['⭐ MVP','mvp']].map(([l,k])=>{const t=[...ag].sort((a,b)=>b[k]-a[k])[0];return'<div class="prow"><small>'+l+'</small><span>'+pbtn(t.n)+' <b>('+t[k]+')</b></span></div>'}).join(''):'<small>Maç verisi yok.</small>';
-  const sel=$('nplay');if(sel){const c=sel.value,all=agg(Object.values(matches)).sort((a,b)=>a.n.localeCompare(b.n));sel.innerHTML='<option value="">Oyuncu seç...</option>'+all.map(x=>'<option value="'+esc(x.n)+'"'+(c===x.n?' selected':'')+'>'+esc(x.n)+'</option>').join('')}
-  const nl=$('nlist');if(nl)nl.innerHTML=notes.length?notes.map(n=>'<div class="note">'+(god?'<button type="button" class="dng" style="float:right;padding:1px 6px" onclick="delNote(\''+esc(n.id)+'\')">✕</button>':'')+'<b>'+pbtn(n.player)+'</b> <small>'+esc(n.date||'')+'</small><div style="margin-top:4px">'+esc(n.text)+'</div></div>').join(''):'<small>Henüz not yok.</small>';
-}
-
-function tbl(rows,key,isM){const s=[...rows].sort((a,b)=>(b[key]||0)-(a[key]||0));let h='<table><thead><tr><th>Oyuncu</th>';for(const[k,l]of COLS){if(isM&&(k==='m'||k==='w'||k==='mvp'))continue;h+='<th onclick="'+(isM?'mKey':'sKey')+'=\''+k+'\';draw()">'+l+(key===k?' ▼':'')+'</th>'}h+='</tr></thead><tbody>';for(const r of s){h+='<tr><td>'+pbtn(r.n)+'</td>';for(const[k]of COLS){if(isM&&(k==='m'||k==='w'||k==='mvp'))continue;h+='<td>'+(r[k]||0)+'</td>'}h+='</tr>'}return h+'</tbody></table>'}
-
-async function askAI(pr,id){if(!ai){alert('Gemini API key gir!');return}const el=$(id);if(el)el.innerHTML='<div class="aibox">🎙️ Yorum hazırlanıyor...</div>';try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key='+encodeURIComponent(ai),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:pr}]}]})});const d=await r.json();if(d.error)throw new Error(d.error.message);const t=d?.candidates?.[0]?.content?.parts?.[0]?.text||'Yorum yok.';aiC[id]=t;if(el)el.innerHTML='<div class="aibox">'+esc(t)+'</div>'}catch(e){if(el)el.innerHTML='<div class="aibox" style="border-color:var(--dng)">Hata: '+esc(e.message)+'</div>'}}
-function runAiGen(){askAI('Halı saha Haxball spikeri olarak şu özeti esprili yorumla: '+JSON.stringify(agg(getM()).map(x=>({ad:x.n,g:x.g,a:x.a,pt:x.pt}))),'aiGenOut')}
-function runAiM(id,n){const m=matches[id];if(m)askAI('Halı saha Haxball spikeri olarak '+n+'. Maçı yorumla: Kırmızı '+(m.red||0)+'-'+(m.blue||0)+' Mavi '+JSON.stringify(m.players),'ai_'+id)}
-
-function togglePool(k){pool.has(k)?pool.delete(k):pool.add(k);draw()}
-function makeTeams(){const a=agg(getM()).filter(x=>pool.has(x.key)).map(x=>({...x,av:x.pt/(x.m||1)})).sort((a,b)=>b.av-a.av);if(a.length<2){alert('En az 2 oyuncu seç!');return}const t1=[],t2=[];let s1=0,s2=0;for(const p of a){if(t1.length<=t2.length&&s1<=s2){t1.push(p);s1+=p.av}else{t2.push(p);s2+=p.av}}teams={t1,t2,a1:(s1/t1.length).toFixed(1),a2:(s2/t2.length).toFixed(1)};draw()}
-
-async function addNote(){const pl=$('nplay').value,tx=$('ntxt').value.trim();if(!pl||!tx){alert('Oyuncu seç ve not yaz!');return}if(!chkCap('n')){alert('⚠️ Doğrulamayı tamamla!');return}if(db){try{await db.collection('notes').add({player:pl,text:tx,date:new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),ts:Date.now()});$('ntxt').value=''}catch(err){alert('Not yazılamadı: '+err.message)}}}
-async function delMatch(id){if(db&&confirm('Bu maç silinsin mi?'))await db.collection('matches').doc(id).delete()}
-async function delNote(id){if(db&&confirm('Not silinsin mi?'))await db.collection('notes').doc(id).delete()}
-async function clearMatches(){if(db&&confirm('Tüm maçlar silinsin mi?')){const s=await db.collection('matches').get(),bt=db.batch();s.forEach(d=>bt.delete(d.ref));await bt.commit()}}
-
-function draw(){
-  drawSide();const list=getM(),ag=agg(list),v=$('v');
-  if(tab===1){v.innerHTML=ag.length?'<div class="c"><h3 style="margin-top:0">🏆 Genel Puan Durumu</h3>'+tbl(ag,sKey,false)+'</div>':'<div class="c">Henüz maç yok veya veritabanı bağlantısı bekleniyor...</div>'}
-  else if(tab===2){
-    if(!list.length){v.innerHTML='<div class="c">Bu aralıkta maç yok.</div>';return}
-    const tg=list.reduce((s,m)=>s+(m.red||0)+(m.blue||0),0),tp=[...ag].sort((a,b)=>b.pt-a.pt)[0],tgol=[...ag].sort((a,b)=>b.g-a.g)[0];
-    let h='<div class="gen"><h3 style="margin:0 0 8px;color:var(--acc)">📊 Genel Özet ('+list.length+' Maç)</h3><div class="grid2">'
-      +'<div class="statbox"><small>Toplam Maç</small><b>'+list.length+' Maç</b></div>'
-      +'<div class="statbox"><small>Toplam / Ort. Gol</small><b>'+tg+' Gol ('+(tg/list.length).toFixed(2)+' / maç)</b></div>'
-      +'<div class="statbox"><small>Dönem Yıldızı</small><b>'+(tp?pbtn(tp.n)+' ('+tp.pt+' pt)':'-')+'</b></div>'
-      +'<div class="statbox"><small>Gol Kralı</small><b>'+(tgol?pbtn(tgol.n)+' ('+tgol.g+'G)':'-')+'</b></div></div>'
-      +'<button type="button" onclick="runAiGen()">🎙️ Genel Özet AI Yorumu</button><div id="aiGenOut">'+(aiC.aiGenOut?'<div class="aibox">'+esc(aiC.aiGenOut)+'</div>':'')+'</div></div>';
-    const chr=[...list].reverse(),nm={};chr.forEach((m,i)=>nm[m.id]=m.no||i+1);
-    for(const m of list){
-      const n=nm[m.id],aw=awards(m),rp=(m.players||[]).filter(p=>p.t===1).map(p=>({...p,pt:pts(p)})),bp=(m.players||[]).filter(p=>p.t===2).map(p=>({...p,pt:pts(p)}));
-      h+='<div class="mcard"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div><span class="mnum">'+n+'. Maç</span><b>Kırmızı '+(m.red||0)+' - '+(m.blue||0)+' Mavi</b> <small>('+esc(m.date||'')+' · '+(m.dk||0)+' dk)</small></div>'+(god?'<button type="button" class="dng" onclick="delMatch(\''+esc(m.id)+'\')">Sil</button>':'')+'</div>'
-        +'<div class="awards">'+(aw.mvp?'<div class="award mvp">⭐ <b>MVP:</b> '+pbtn(aw.mvp.n)+' ('+aw.mvp.pt+')</div>':'')+(aw.r?'<div class="award">🔴 <b>Kırmızı:</b> '+pbtn(aw.r.n)+' ('+aw.r.pt+')</div>':'')+(aw.b?'<div class="award">🔵 <b>Mavi:</b> '+pbtn(aw.b.n)+' ('+aw.b.pt+')</div>':'')+'</div>'
-        +'<div class="tlbl t1">🔴 KIRMIZI</div>'+tbl(rp,mKey,true)+'<div class="tlbl t2">🔵 MAVİ</div>'+tbl(bp,mKey,true)
-        +'<button type="button" onclick="runAiM(\''+esc(m.id)+'\','+n+')">🎙️ '+n+'. Maç Yorumu</button><div id="ai_'+esc(m.id)+'">'+(aiC['ai_'+m.id]?'<div class="aibox">'+esc(aiC['ai_'+m.id])+'</div>':'')+'</div></div>';
-    }
-    v.innerHTML=h;
-  }
-  else if(tab===3){
-    if(!ag.length){v.innerHTML='<div class="c">Veri yok.</div>';return}
-    if(!who||!ag.find(x=>x.key===who))who=ag[0].key;const u=ag.find(x=>x.key===who),pn=notes.filter(n=>String(n.player).trim().toLowerCase()===who);
-    v.innerHTML='<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">👤 '+esc(u.n)+'</h2><select onchange="who=this.value;draw()">'+ag.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===who?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select></div>'
-      +'<div class="grid2"><div class="statbox"><small>Maç / Galibiyet</small><b>'+u.m+' / '+u.w+'</b></div><div class="statbox"><small>Gol / Asist</small><b>'+u.g+'G · '+u.a+'A</b></div><div class="statbox"><small>Kurtarış / CS</small><b>'+u.sv+' · '+u.cs+' CS</b></div><div class="statbox"><small>Puan / MVP</small><b>'+u.pt+' pt · '+u.mvp+' MVP</b></div></div>'
-      +(pn.length?'<h4>📝 Notlar</h4>'+pn.map(n=>'<div class="note"><small>'+esc(n.date||'')+'</small><div>'+esc(n.text)+'</div></div>').join(''):'')+'</div>';
-  }
-  else if(tab===4){
-    if(!ag.length){v.innerHTML='<div class="c">Veri yok.</div>';return}
-    let h='<div class="c"><h3 style="margin-top:0">⚖️ Kadro Kurucu</h3><div>'+ag.map(p=>'<span class="pchip '+(pool.has(p.key)?'sel':'')+'" onclick="togglePool(\''+esc(p.key).replace(/'/g,"\\'")+'\')">'+esc(p.n)+' ('+(p.pt/(p.m||1)).toFixed(1)+')</span>').join('')+'</div><br><button type="button" onclick="makeTeams()" class="on">🎲 Dengeli Kur</button>';
-    if(teams)h+='<div class="grid2"><div class="statbox"><b>🔴 Kırmızı ('+teams.a1+')</b><ul>'+teams.t1.map(x=>'<li>'+esc(x.n)+'</li>').join('')+'</ul></div><div class="statbox"><b>🔵 Mavi ('+teams.a2+')</b><ul>'+teams.t2.map(x=>'<li>'+esc(x.n)+'</li>').join('')+'</ul></div></div>';
-    v.innerHTML=h+'</div>';
-  }
-  else if(tab===5){
-    if(ag.length<2){v.innerHTML='<div class="c">En az 2 oyuncu lazım.</div>';return}
-    if(!vsA||!ag.find(x=>x.key===vsA))vsA=ag[0].key;if(!vsB||!ag.find(x=>x.key===vsB))vsB=ag[1].key;
-    const a=ag.find(x=>x.key===vsA),b=ag.find(x=>x.key===vsB);
-    v.innerHTML='<div class="c"><select onchange="vsA=this.value;draw()">'+ag.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===vsA?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select> <b>VS</b> <select onchange="vsB=this.value;draw()">'+ag.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===vsB?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'
-      +COLS.map(([k,l])=>'<div class="vsbar"><span class="'+(a[k]>b[k]?'vswin':'')+'">'+(a[k]||0)+'</span><b>'+l+'</b><span class="'+(b[k]>a[k]?'vswin':'')+'">'+(b[k]||0)+'</span></div>').join('')+'</div>';
-  }
-  else if(tab===6){
-    if(!list.length){v.innerHTML='<div class="c">Rekor yok.</div>';return}
-    let mg={v:0,n:'-'},ma={v:0,n:'-'},ms={v:0,n:'-'},mp={v:0,n:'-'};
-    for(const m of list)for(const p of(m.players||[])){const pt=pts(p);if((p.g||0)>mg.v)mg={v:p.g,n:p.n};if((p.a||0)>ma.v)ma={v:p.a,n:p.n};if((p.sv||0)>ms.v)ms={v:p.sv,n:p.n};if(pt>mp.v)mp={v:pt,n:p.n}}
-    v.innerHTML='<div class="c"><h3 style="margin-top:0">🏛️ Rekorlar</h3><div class="grid2"><div class="recbox"><small>⚽ En Çok Gol</small><b>'+esc(mg.n)+' ('+mg.v+')</b></div><div class="recbox"><small>🎯 En Çok Asist</small><b>'+esc(ma.n)+' ('+ma.v+')</b></div><div class="recbox"><small>🧤 En Çok Kurtarış</small><b>'+esc(ms.n)+' ('+ms.v+')</b></div><div class="recbox"><small>👑 En Yüksek Puan</small><b>'+esc(mp.n)+' ('+mp.v+')</b></div></div></div>';
-  }
-}
-
-initCap();draw();
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
-<script>
-const firebaseConfig={apiKey:"AIzaSyA2B1Gkw2DFVPcyiWb44Nhe0joWz3ZZI7w",authDomain:"haxball-a8797.firebaseapp.com",projectId:"haxball-a8797",storageBucket:"haxball-a8797.firebasestorage.app",messagingSenderId:"1049202228624",appId:"1:1049202228624:web:7c3057f4d92168761a8715",measurementId:"G-G6C26CTTGWS"};
-try{
-  firebase.initializeApp(firebaseConfig);
-  db=firebase.firestore();
-  auth=firebase.auth();
-  auth.onAuthStateChanged(u=>{god=!!u;$('up').hidden=!god;if(god){$('login').hidden=true;$('ncap').innerHTML='<small style="color:var(--acc)">🛡️ Yönetici (CAPTCHA muaf)</small>'}draw()});
-  db.collection('matches').onSnapshot(s=>{
-    $('dbErr').textContent='';
-    matches={};
-    s.forEach(d=>matches[d.id]={id:d.id,...d.data()});
-    draw();
-  },err=>{$('dbErr').textContent='Veritabanı okuma hatası: '+err.message});
-  db.collection('notes').onSnapshot(s=>{
-    notes=[];
-    s.forEach(d=>notes.push({id:d.id,...d.data()}));
-    notes.sort((a,b)=>(b.ts||0)-(a.ts||0));
-    drawSide();
-  },()=>{});
-}catch(e){$('dbErr').textContent='Firebase bağlantı hatası: '+e.message}
-
-async function parse(bytes){const real=Object.getOwnPropertyDescriptor(performance,'now'),out=[];let clock=0,r=null,cur=null;performance.now=()=>clock;try{const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,to:0,k:0,cs:0,cl:0});function close(){if(cur&&cur.ticks>1800){const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);for(const t of[1,2]){const gk=list.filter(p=>p.t===t).sort((a,b)=>b.depth/b.ticks-a.depth/a.ticks)[0];if(gk){gk.cs=(t===1?cur.blue:cur.red)===0?1:0;cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.bl--;gk.sv++})}}if(list.some(p=>p.to))out.push({red:cur.red,blue:cur.blue,dk:Math.round(cur.ticks/3600),players:list.map(({ticks,depth,...p})=>p)})}cur=null}function sync(){const g=r.gameState;if(!g){close();return null}if(cur&&g.timeElapsed<cur.el-1)close();if(!cur)cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],dead:false};cur.el=g.timeElapsed;return cur}function touch(id,kick){if(!sync()||cur.dead)return;const p=r.state.players.find(x=>x.id===id);if(!p||!p.disc||p.team.id===0)return;const s=P(p),l=cur.last[0],fresh=!l||l.n!==s.n||cur.ticks-l.at>15;if(kick)s.k++;if(fresh){s.to++;if(l&&l.n!==s.n&&l.t===s.t)P({name:l.n,team:{id:l.t}}).ps++}if(cur.threat===s.t)cur.pend.push(s);else if(fresh||kick)cur.shots.push(s);if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);else l.at=cur.ticks}function threat(b){for(const g of r.state.stadium.goals){const gx=g.p0.x;if(!b.speed.x)continue;const k=(gx-b.pos.x)/b.speed.x;if(k<=0||k>90)continue;const y=b.pos.y+b.speed.y*k;if(y>Math.min(g.p0.y,g.p1.y)&&y<Math.max(g.p0.y,g.p1.y))return gx<0?1:2}return 0}function tick(){if(!sync())return;const g=r.gameState,b=g.physicsState.discs[0],sc=g.redScore>cur.red?1:g.blueScore>cur.blue?2:0;if(sc){const pr=cur.red,pb=cur.blue;cur.red=g.redScore;cur.blue=g.blueScore;const tl=Number(g.timeLimit)||0,cl=(tl>0?tl*60-g.timeElapsed:999)<=30&&((sc===1&&cur.red>=cur.blue&&pr<=pb)||(sc===2&&cur.blue>=cur.red&&pb<=pr)),[l,...rest]=cur.last;if(l){let s=l.t===sc?l:null,i=-1;if(!s&&cur.threatBy&&cur.threatBy.t===sc){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}if(s){const sp=P({name:s.n,team:{id:s.t}});sp.g++;if(cl)sp.cl++;const as=rest.slice(i+1)[0];if(as&&as.t===sc&&as.n!==s.n&&cur.ticks-as.at<300)P({name:as.n,team:{id:as.t}}).a++}else P({name:l.n,team:{id:l.t}}).og++}cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[];cur.shots=[];return}if(Math.hypot(b.speed.x,b.speed.y)>0.1)cur.dead=false;if(cur.dead)return;cur.ticks++;for(const p of r.state.players)if(p.disc&&p.team.id>0){const s=P(p);s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x}const th=threat(b);if(th&&!cur.threat){cur.threat=th;const sh=cur.shots[cur.shots.length-1];if(sh&&sh.t!==th){sh.sh++;cur.threatBy={n:sh.n,t:sh.t}}}else if(!th&&cur.threat){for(const d of cur.pend)if(d.t===cur.threat){d.bl++;cur.saves.push(d.n)}cur.threat=0;cur.pend=[];cur.threatBy=null}}const HB=window.HaxballJS||window.nodeHaxball,api=await(typeof HB==='function'?HB():HB);r=api.Replay.read(bytes);r.onTick=tick;r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};if(r.onCollisionDiscVsDisc)r.onCollisionDiscVsDisc=(d1,d2)=>{const p=r.state.players.find(x=>x.disc&&(x.disc.index===d1||x.disc.index===d2));if(p)touch(p.id,false)};while(r.step())clock+=16.6667;close()}finally{if(real)Object.defineProperty(performance,'now',real)}return out}
-$('f').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;$('st').textContent='⏳ Okunuyor...';let ad=0;for(const f of files){try{const p=await parse(new Uint8Array(await f.arrayBuffer())),dt=new Date(f.lastModified||Date.now()).toISOString().slice(0,10);let no=Object.keys(matches).length;for(const m of p){no++;await db.collection('matches').add({...m,date:dt,no,file:f.name});ad++}}catch(err){alert(f.name+': '+err.message)}}$('st').textContent='✅ '+ad+' maç eklendi!';e.target.value=''};
-</script></body></html>
+    const s=String
