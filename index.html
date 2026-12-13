@@ -59,6 +59,14 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
     <div class="c" id="up" hidden>
       <div style="margin-bottom:8px">🎙️ Gemini Key: <input type="password" id="key" size="22"> <button type="button" onclick="saveKey()">Sakla</button>
       🛡️ reCAPTCHA Key: <input type="text" id="rck" size="22" placeholder="opsiyonel"> <button type="button" onclick="saveRc()">Kaydet</button></div>
+      <div style="margin-bottom:8px;padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <span>🔗 <b>Oyuncu Birleştir:</b></span>
+        <select id="mFrom"><option value="">Silinecek eski nick...</option></select>
+        <span>➡️</span>
+        <select id="mTo"><option value="">Kalacak asıl nick...</option></select>
+        <button type="button" class="on" onclick="mergePlayers()">Birleştir</button>
+        <small id="mst"></small>
+      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
         <div><input type="file" id="f" accept=".hbr2" multiple> <small id="st">Rec dosyalarını seç.</small></div>
         <button type="button" onclick="clearMatches()" class="dng">⚠️ Tümünü Sil</button>
@@ -115,4 +123,95 @@ function getM(){
   if(period==='all')return all;
   const cut=Date.now()-(period==='week'?7:30)*864e5;
   return all.filter(m=>{
-    const s=String
+    const s=String(m.date||'');
+    const iso=s.match(/(\d{4})-(\d\d)-(\d\d)/);
+    if(iso)return new Date(iso[1]+'-'+iso[2]+'-'+iso[3]).getTime()>=cut;
+    const tr=s.match(/(\d{1,2})\.(\d{1,2})/);
+    if(tr)return new Date(new Date().getFullYear(),Number(tr[2])-1,Number(tr[1])).getTime()>=cut;
+    return true;
+  });
+}
+function awards(m){const sc=(m.players||[]).map(p=>({...p,pt:pts(p)})).sort((a,b)=>b.pt-a.pt||b.g-a.g);return{mvp:sc[0],r:sc.filter(p=>p.t===1)[0],b:sc.filter(p=>p.t===2)[0]}}
+function agg(list){const mp={};for(const m of list){const aw=awards(m),wt=(m.red||0)>(m.blue||0)?1:(m.blue||0)>(m.red||0)?2:0;for(const p of(m.players||[])){if(!p||!p.n)continue;const k=String(p.n).trim().toLowerCase();if(!mp[k])mp[k]={key:k,n:p.n,m:0,g:0,a:0,sv:0,bl:0,cs:0,cl:0,sh:0,ps:0,to:0,k:0,og:0,w:0,mvp:0,pt:0};const u=mp[k];u.n=p.n;u.m++;for(const f of['g','a','sv','bl','cs','cl','sh','ps','to','k','og'])u[f]+=(p[f]||0);if(wt&&p.t===wt)u.w++;if(aw.mvp&&String(aw.mvp.n).trim().toLowerCase()===k)u.mvp++;u.pt=+(u.pt+pts(p)).toFixed(2)}}return Object.values(mp)}
+
+function drawSide(){
+  const ag=agg(getM()),pb=$('pulse');
+  if(pb)pb.innerHTML=ag.length?[['👑 Puan','pt'],['⚽ Gol','g'],['🎯 Asist','a'],['🧤 Kurtarış','sv'],['⭐ MVP','mvp']].map(([l,k])=>{const t=[...ag].sort((a,b)=>b[k]-a[k])[0];return'<div class="prow"><small>'+l+'</small><span>'+pbtn(t.n)+' <b>('+t[k]+')</b></span></div>'}).join(''):'<small>Maç verisi yok.</small>';
+  const allPlayers=agg(Object.values(matches)).sort((a,b)=>a.n.localeCompare(b.n));
+  const sel=$('nplay');if(sel){const c=sel.value;sel.innerHTML='<option value="">Oyuncu seç...</option>'+allPlayers.map(x=>'<option value="'+esc(x.n)+'"'+(c===x.n?' selected':'')+'>'+esc(x.n)+'</option>').join('')}
+  const mf=$('mFrom'),mt=$('mTo');
+  if(mf&&mt){
+    const cf=mf.value,ct=mt.value;
+    mf.innerHTML='<option value="">Silinecek eski nick...</option>'+allPlayers.map(x=>'<option value="'+esc(x.key)+'"'+(cf===x.key?' selected':'')+'>'+esc(x.n)+'</option>').join('');
+    mt.innerHTML='<option value="">Kalacak asıl nick...</option>'+allPlayers.map(x=>'<option value="'+esc(x.key)+'"'+(ct===x.key?' selected':'')+'>'+esc(x.n)+'</option>').join('');
+  }
+  const nl=$('nlist');if(nl)nl.innerHTML=notes.length?notes.map(n=>'<div class="note">'+(god?'<button type="button" class="dng" style="float:right;padding:1px 6px" onclick="delNote(\''+esc(n.id)+'\')">✕</button>':'')+'<b>'+pbtn(n.player)+'</b> <small>'+esc(n.date||'')+'</small><div style="margin-top:4px">'+esc(n.text)+'</div></div>').join(''):'<small>Henüz not yok.</small>';
+}
+
+async function mergePlayers(){
+  if(!db||!god)return;
+  const fromKey=$('mFrom').value,toKey=$('mTo').value;
+  if(!fromKey||!toKey){alert('İki oyuncuyu da seçmelisin!');return}
+  if(fromKey===toKey){alert('Aynı oyuncuyu kendisiyle birleştiremezsin!');return}
+  const allPlayers=agg(Object.values(matches));
+  const fromObj=allPlayers.find(x=>x.key===fromKey),toObj=allPlayers.find(x=>x.key===toKey);
+  if(!fromObj||!toObj)return;
+  if(!confirm('"'+fromObj.n+'" nicki kalıcı olarak silinecek ve tüm istatistikleri "'+toObj.n+'" üzerine aktarılacak. Onaylıyor musun?'))return;
+  $('mst').textContent='⏳ Birleştiriliyor...';
+  try{
+    const bt=db.batch();
+    let updated=0;
+    for(const m of Object.values(matches)){
+      const plist=m.players||[];
+      if(!plist.some(p=>String(p.n||'').trim().toLowerCase()===fromKey))continue;
+      const mergedMap={};
+      for(const p of plist){
+        const k=String(p.n||'').trim().toLowerCase();
+        const targetKey=(k===fromKey)?toKey:k;
+        const targetName=(k===fromKey||k===toKey)?toObj.n:p.n;
+        if(!mergedMap[targetKey]){
+          mergedMap[targetKey]={...p,n:targetName};
+        }else{
+          for(const f of['g','a','sv','bl','cs','cl','sh','ps','to','k','og']){
+            mergedMap[targetKey][f]=(mergedMap[targetKey][f]||0)+(p[f]||0);
+          }
+        }
+      }
+      bt.update(db.collection('matches').doc(m.id),{players:Object.values(mergedMap)});
+      updated++;
+    }
+    for(const n of notes){
+      if(String(n.player||'').trim().toLowerCase()===fromKey){
+        bt.update(db.collection('notes').doc(n.id),{player:toObj.n});
+      }
+    }
+    await bt.commit();
+    if(who===fromKey)who=toKey;
+    pool.delete(fromKey);
+    $('mst').textContent='✅ "'+fromObj.n+'" silindi, '+updated+' maçta "'+toObj.n+'" ile birleştirildi!';
+  }catch(err){
+    $('mst').textContent='';
+    alert('Birleştirme hatası: '+err.message);
+  }
+}
+
+function tbl(rows,key,isM){const s=[...rows].sort((a,b)=>(b[key]||0)-(a[key]||0));let h='<table><thead><tr><th>Oyuncu</th>';for(const[k,l]of COLS){if(isM&&(k==='m'||k==='w'||k==='mvp'))continue;h+='<th onclick="'+(isM?'mKey':'sKey')+'=\''+k+'\';draw()">'+l+(key===k?' ▼':'')+'</th>'}h+='</tr></thead><tbody>';for(const r of s){h+='<tr><td>'+pbtn(r.n)+'</td>';for(const[k]of COLS){if(isM&&(k==='m'||k==='w'||k==='mvp'))continue;h+='<td>'+(r[k]||0)+'</td>'}h+='</tr>'}return h+'</tbody></table>'}
+
+async function askAI(pr,id){if(!ai){alert('Gemini API key gir!');return}const el=$(id);if(el)el.innerHTML='<div class="aibox">🎙️ Yorum hazırlanıyor...</div>';try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key='+encodeURIComponent(ai),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:pr}]}]})});const d=await r.json();if(d.error)throw new Error(d.error.message);const t=d?.candidates?.[0]?.content?.parts?.[0]?.text||'Yorum yok.';aiC[id]=t;if(el)el.innerHTML='<div class="aibox">'+esc(t)+'</div>'}catch(e){if(el)el.innerHTML='<div class="aibox" style="border-color:var(--dng)">Hata: '+esc(e.message)+'</div>'}}
+function runAiGen(){askAI('Halı saha Haxball spikeri olarak şu özeti esprili yorumla: '+JSON.stringify(agg(getM()).map(x=>({ad:x.n,g:x.g,a:x.a,pt:x.pt}))),'aiGenOut')}
+function runAiM(id,n){const m=matches[id];if(m)askAI('Halı saha Haxball spikeri olarak '+n+'. Maçı yorumla: Kırmızı '+(m.red||0)+'-'+(m.blue||0)+' Mavi '+JSON.stringify(m.players),'ai_'+id)}
+
+function togglePool(k){pool.has(k)?pool.delete(k):pool.add(k);draw()}
+function makeTeams(){const a=agg(getM()).filter(x=>pool.has(x.key)).map(x=>({...x,av:x.pt/(x.m||1)})).sort((a,b)=>b.av-a.av);if(a.length<2){alert('En az 2 oyuncu seç!');return}const t1=[],t2=[];let s1=0,s2=0;for(const p of a){if(t1.length<=t2.length&&s1<=s2){t1.push(p);s1+=p.av}else{t2.push(p);s2+=p.av}}teams={t1,t2,a1:(s1/t1.length).toFixed(1),a2:(s2/t2.length).toFixed(1)};draw()}
+
+async function addNote(){const pl=$('nplay').value,tx=$('ntxt').value.trim();if(!pl||!tx){alert('Oyuncu seç ve not yaz!');return}if(!chkCap('n')){alert('⚠️ Doğrulamayı tamamla!');return}if(db){try{await db.collection('notes').add({player:pl,text:tx,date:new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),ts:Date.now()});$('ntxt').value=''}catch(err){alert('Not yazılamadı: '+err.message)}}}
+async function delMatch(id){if(db&&confirm('Bu maç silinsin mi?'))await db.collection('matches').doc(id).delete()}
+async function delNote(id){if(db&&confirm('Not silinsin mi?'))await db.collection('notes').doc(id).delete()}
+async function clearMatches(){if(db&&confirm('Tüm maçlar silinsin mi?')){const s=await db.collection('matches').get(),bt=db.batch();s.forEach(d=>bt.delete(d.ref));await bt.commit()}}
+
+function draw(){
+  drawSide();const list=getM(),ag=agg(list),v=$('v');
+  if(tab===1){v.innerHTML=ag.length?'<div class="c"><h3 style="margin-top:0">🏆 Genel Puan Durumu</h3>'+tbl(ag,sKey,false)+'</div>':'<div class="c">Henüz maç yok veya veritabanı bağlantısı bekleniyor...</div>'}
+  else if(tab===2){
+    if(!list.length){v.innerHTML='<div class="c">Bu aralıkta maç yok.</div>';return}
+    const tg=list.reduce((s,m)=>s+(m.red||0)+(m.blue||0),0),
