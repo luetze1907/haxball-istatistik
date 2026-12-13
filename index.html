@@ -59,11 +59,11 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 .omb-admin{background:var(--card2);border:1px dashed var(--gold);border-radius:8px;padding:10px;margin-top:12px}
 .hl-box{background:linear-gradient(160deg,#1c2620,#141a16);border:2px solid var(--line);border-radius:12px;padding:18px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .hl-val{font-size:32px;font-weight:900;color:var(--gold);margin:4px 0}
-/* Kaptan Köşesi - 1 TL Çift Metalli 3D Para & Yan Panel */
+/* Kaptan Köşesi - Yüksek Kalite SVG 3D Madalyon & Yan Panel */
 .cap-layout{display:grid;grid-template-columns:310px 1fr;gap:14px;align-items:start;margin-top:10px}
 @media(max-width:860px){.cap-layout{grid-template-columns:1fr}}
-.coin-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 14px;background:radial-gradient(circle at 50% 35%,#223027,#131915 78%);border:1px solid var(--line);border-radius:14px;perspective:1100px;position:relative;overflow:hidden}
-.coin-wrap{width:154px;height:154px;position:relative;transform-style:preserve-3d;cursor:pointer;transition:transform .25s ease}
+.coin-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 14px;background:radial-gradient(circle at 50% 30%,#233128,#121714 80%);border:1px solid var(--line);border-radius:14px;perspective:1200px;position:relative;overflow:hidden}
+.coin-wrap{width:164px;height:164px;position:relative;transform-style:preserve-3d;cursor:pointer;transition:transform .25s ease}
 .coin-wrap:hover{transform:scale(1.04)}
 .coin-wrap.to-yazi{transform:rotateY(0deg)}
 .coin-wrap.to-tura{transform:rotateY(180deg)}
@@ -71,39 +71,23 @@ th{cursor:pointer;color:var(--mut)}td:first-child,th:first-child{text-align:left
 .coin-wrap.flip-tura{animation:coinFlipTura 1.35s cubic-bezier(.22,.85,.32,1) forwards}
 @keyframes coinFlipYazi{
   0%{transform:translateY(0) rotateY(0deg) rotateX(0deg) scale(1)}
-  35%{transform:translateY(-38px) rotateY(720deg) rotateX(18deg) scale(1.18)}
-  70%{transform:translateY(-14px) rotateY(1440deg) rotateX(-8deg) scale(1.08)}
+  35%{transform:translateY(-44px) rotateY(720deg) rotateX(18deg) scale(1.18)}
+  72%{transform:translateY(-12px) rotateY(1440deg) rotateX(-6deg) scale(1.06)}
+  88%{transform:translateY(2px) rotateY(1800deg) rotateX(0deg) scale(.98)}
   100%{transform:translateY(0) rotateY(1800deg) rotateX(0deg) scale(1)}
 }
 @keyframes coinFlipTura{
   0%{transform:translateY(0) rotateY(0deg) rotateX(0deg) scale(1)}
-  35%{transform:translateY(-38px) rotateY(720deg) rotateX(18deg) scale(1.18)}
-  70%{transform:translateY(-14px) rotateY(1440deg) rotateX(-8deg) scale(1.08)}
+  35%{transform:translateY(-44px) rotateY(720deg) rotateX(18deg) scale(1.18)}
+  72%{transform:translateY(-12px) rotateY(1440deg) rotateX(-6deg) scale(1.06)}
+  88%{transform:translateY(2px) rotateY(1980deg) rotateX(0deg) scale(.98)}
   100%{transform:translateY(0) rotateY(1980deg) rotateX(0deg) scale(1)}
 }
-/* 1 TL Bimetallic (Dış halka gümüş/nikel, iç göbek pirinç/altın) */
-.coin-face{
-  position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  display:flex;align-items:center;justify-content:center;user-select:none;
-  background:radial-gradient(circle at 30% 25%,#f8fafc 0%,#cbd5e1 45%,#64748b 100%);
-  border:5px dashed #e2e8f0;
-  box-shadow:0 0 0 3px #334155,0 14px 28px rgba(0,0,0,.6),inset 0 0 12px rgba(15,23,42,.5);
-}
+.coin-face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;user-select:none;filter:drop-shadow(0 14px 20px rgba(0,0,0,.65))}
 .coin-back{transform:rotateY(180deg)}
-.tl-outer-txt{position:absolute;top:7px;font-size:9px;font-weight:900;letter-spacing:1.6px;color:#1e293b;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-.tl-outer-bot{position:absolute;bottom:7px;font-size:9px;font-weight:900;letter-spacing:1.6px;color:#1e293b;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-.tl-core{
-  width:104px;height:104px;border-radius:50%;
-  background:radial-gradient(circle at 32% 28%,#fef9c3 0%,#fde047 35%,#eab308 75%,#a16207 100%);
-  border:2px solid #92400e;
-  box-shadow:inset 0 2px 6px rgba(255,255,255,.65),inset 0 -3px 8px rgba(120,53,15,.55);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;color:#422006;position:relative;
-}
-.tl-num{font-size:34px;font-weight:900;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-.tl-unit{font-size:10px;font-weight:900;letter-spacing:1px;margin-top:2px}
-.tl-brand{font-size:9px;font-weight:900;letter-spacing:1.4px;background:rgba(66,32,6,.12);padding:1px 6px;border-radius:8px;margin-top:3px}
-.coin-shadow{width:96px;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),transparent 72%);margin-top:12px;transition:.3s}
-.coin-shadow.air{transform:scale(.6);opacity:.35}
+.coin-face svg{width:100%;height:100%;display:block;border-radius:50%}
+.coin-shadow{width:104px;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),transparent 72%);margin-top:12px;transition:.3s}
+.coin-shadow.air{transform:scale(.55);opacity:.3}
 .cap-panel{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 /* Kim Bu? */
 .who-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}
@@ -659,7 +643,52 @@ async function guessHl(dir){
   }
 }
 
-// Kaptan Köşesi - 1 TL 3D Yazı Tura + Kaptanlık & BO5 + İlk Pick Kaydı
+// Kaptan Köşesi - Yüksek Kalite SVG 3D Madalyon + Kaptanlık & BO5 + İlk Pick Kaydı
+function coinSvgHtml(isFront){
+  if(isFront){
+    return '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">'
+      +'<defs>'
+      +'<radialGradient id="gGold" cx="32%" cy="26%" r="72%"><stop offset="0%" stop-color="#fff8d6"/><stop offset="28%" stop-color="#f7cf68"/><stop offset="68%" stop-color="#c98e27"/><stop offset="100%" stop-color="#7c4d0b"/></radialGradient>'
+      +'<linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#b45309"/><stop offset="100%" stop-color="#fde047"/></linearGradient>'
+      +'<linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(255,255,255,0.45)"/><stop offset="45%" stop-color="rgba(255,255,255,0)"/><stop offset="100%" stop-color="rgba(255,255,255,0.18)"/></linearGradient>'
+      +'<path id="pTopF" d="M 28,100 A 72,72 0 1,1 172,100"/>'
+      +'<path id="pBotF" d="M 174,104 A 74,74 0 0,1 26,104"/>'
+      +'</defs>'
+      +'<circle cx="100" cy="100" r="98" fill="url(#gRim)"/>'
+      +'<circle cx="100" cy="100" r="91" fill="url(#gGold)" stroke="#78350f" stroke-width="2"/>'
+      +'<circle cx="100" cy="100" r="85" fill="none" stroke="#fef3c7" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="3 3"/>'
+      +'<circle cx="100" cy="100" r="61" fill="none" stroke="#78350f" stroke-opacity="0.45" stroke-width="1.5"/>'
+      +'<text fill="#451a03" font-size="11.5" font-weight="900" letter-spacing="2.4" font-family="system-ui,sans-serif"><textPath href="#pTopF" startOffset="50%" text-anchor="middle">★ HAXBALL LİGİ ★</textPath></text>'
+      +'<text fill="#451a03" font-size="10.5" font-weight="900" letter-spacing="2" font-family="system-ui,sans-serif"><textPath href="#pBotF" startOffset="50%" text-anchor="middle">İLK SEÇİM HAKKI</textPath></text>'
+      +'<text x="100" y="96" text-anchor="middle" fill="#451a03" font-size="34" font-weight="900" letter-spacing="2" font-family="system-ui,sans-serif">YAZI</text>'
+      +'<rect x="58" y="106" width="84" height="22" rx="11" fill="#451a03" fill-opacity="0.16" stroke="#78350f" stroke-width="1"/>'
+      +'<text x="100" y="121" text-anchor="middle" fill="#451a03" font-size="12" font-weight="900" letter-spacing="2" font-family="system-ui,sans-serif">HAXBALL</text>'
+      +'<circle cx="100" cy="100" r="96" fill="url(#gSheen)"/>'
+      +'</svg>';
+  }
+  return '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">'
+    +'<defs>'
+    +'<radialGradient id="gSilv" cx="32%" cy="26%" r="72%"><stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#e2e8f0"/><stop offset="70%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></radialGradient>'
+    +'<linearGradient id="gSRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#334155"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>'
+    +'<linearGradient id="gSSheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(255,255,255,0.5)"/><stop offset="45%" stop-color="rgba(255,255,255,0)"/><stop offset="100%" stop-color="rgba(255,255,255,0.2)"/></linearGradient>'
+    +'<path id="pTopB" d="M 28,100 A 72,72 0 1,1 172,100"/>'
+    +'<path id="pBotB" d="M 174,104 A 74,74 0 0,1 26,104"/>'
+    +'</defs>'
+    +'<circle cx="100" cy="100" r="98" fill="url(#gSRim)"/>'
+    +'<circle cx="100" cy="100" r="91" fill="url(#gSilv)" stroke="#334155" stroke-width="2"/>'
+    +'<circle cx="100" cy="100" r="85" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="3 3"/>'
+    +'<circle cx="100" cy="100" r="61" fill="none" stroke="#334155" stroke-opacity="0.4" stroke-width="1.5"/>'
+    +'<text fill="#0f172a" font-size="11" font-weight="900" letter-spacing="2" font-family="system-ui,sans-serif"><textPath href="#pTopB" startOffset="50%" text-anchor="middle">★ KAPTANLIK SEÇİMİ ★</textPath></text>'
+    +'<text fill="#0f172a" font-size="10.5" font-weight="900" letter-spacing="2.2" font-family="system-ui,sans-serif"><textPath href="#pBotB" startOffset="50%" text-anchor="middle">HAXBALL · 2026</textPath></text>'
+    // Vektör Ay-Yıldız
+    +'<circle cx="92" cy="76" r="16" fill="#0f172a"/>'
+    +'<circle cx="96.5" cy="76" r="12.8" fill="#cbd5e1"/>'
+    +'<polygon points="114,76 107.5,78.2 109.8,72.2 105.8,77.2 112.2,79.8" fill="#0f172a" transform="rotate(-18 110 76) scale(1.25) translate(-22 -15)"/>'
+    +'<text x="100" y="122" text-anchor="middle" fill="#0f172a" font-size="32" font-weight="900" letter-spacing="2" font-family="system-ui,sans-serif">TURA</text>'
+    +'<circle cx="100" cy="100" r="96" fill="url(#gSSheen)"/>'
+    +'</svg>';
+}
+
 function cryptoFlip(){
   if(window.crypto&&window.crypto.getRandomValues){
     const u=new Uint32Array(1);
@@ -1060,31 +1089,21 @@ function draw(){
 
     let h='<div class="c">'
       +'<h3 style="margin:0 0 4px">🪙 Kaptan Köşesi</h3>'
-      +'<small>1 TL Haxball parasıyla yazı tura at; sağda kaptanlık düellolarını, BO5 şampiyonlarını ve İlk Pick (1st Pick) sayılarını kaydet!</small>'
+      +'<small>Haxball madalyonuyla yazı tura at; sağda kaptanlık düellolarını, BO5 şampiyonlarını ve İlk Pick (1st Pick) sayılarını kaydet!</small>'
       +'<datalist id="capDatalist">'+dlOpts+'</datalist>'
       +'<div class="cap-layout">'
 
-      // SOL: 1 TL Çift Metalli 3D Yazı Tura
+      // SOL: Yüksek Kalite SVG 3D Madalyon
       +'<div class="coin-stage">'
-      +'<small style="letter-spacing:1.5px;font-weight:700;margin-bottom:14px;color:var(--gold)">⚡ 1 TL YAZI TURA</small>'
+      +'<small style="letter-spacing:1.5px;font-weight:700;margin-bottom:14px;color:var(--gold)">⚡ KAPTANLIK YAZI TURA</small>'
       +'<div class="coin-wrap '+coinCls+'" id="coinClick" title="Çevirmek için tıkla">'
-      // Ön yüz: YAZI (1 Türk Lirası)
-      +'<div class="coin-face coin-front">'
-      +'<span class="tl-outer-txt">TÜRKİYE CUMHURİYETİ</span>'
-      +'<div class="tl-core"><span class="tl-num">1</span><span class="tl-unit">TÜRK LİRASI</span><span class="tl-brand">HAXBALL · YAZI</span></div>'
-      +'<span class="tl-outer-bot">★ 2026 ★</span>'
-      +'</div>'
-      // Arka yüz: TURA (Ay-Yıldız & Haxball)
-      +'<div class="coin-face coin-back">'
-      +'<span class="tl-outer-txt">HAXBALL LİGİ</span>'
-      +'<div class="tl-core"><span style="font-size:28px;line-height:1">☪️</span><span class="tl-unit" style="font-size:15px;margin-top:3px">TURA</span><span class="tl-brand">HAXBALL</span></div>'
-      +'<span class="tl-outer-bot">★ KAPTANLIK ★</span>'
-      +'</div>'
+      +'<div class="coin-face coin-front">'+coinSvgHtml(true)+'</div>'
+      +'<div class="coin-face coin-back">'+coinSvgHtml(false)+'</div>'
       +'</div>'
       +'<div class="coin-shadow '+(capCoin.spinning?'air':'')+'"></div>'
       +'<div style="margin-top:14px;min-height:28px;text-align:center">'
       +(capCoin.spinning
-        ?'<b style="color:var(--gold);letter-spacing:1px">1 TL havada dönüyor...</b>'
+        ?'<b style="color:var(--gold);letter-spacing:1px">Para havada dönüyor...</b>'
         :(capCoin.side
           ?'<span class="award mvp" style="font-size:15px">Sonuç: <b>'+capCoin.side+'</b>'+(capCoin.count>1?' <small>(#'+capCoin.count+')</small>':'')+'</span>'
           :'<small>Paraya veya aşağıdaki butona tıkla</small>'))
