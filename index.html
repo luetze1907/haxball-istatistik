@@ -64,11 +64,11 @@ small{color:var(--mut)}
     <h2 style="margin-top:0">⚽ Halı Saha Girişi</h2>
     <div style="margin-bottom:8px">
       <input type="password" id="pw" placeholder="yönetici şifresi">
-      <button type="button" onclick="doAdmin()">Giriş</button>
+      <button type="button" id="btnAdm">Giriş</button>
     </div>
     <div id="lcap"></div>
     <p id="lerr" style="color:var(--dng);margin:6px 0;font-weight:600"></p>
-    <button type="button" onclick="doGuest()">👀 Ziyaretçi girişi</button>
+    <button type="button" id="btnGuest">👀 Ziyaretçi girişi</button>
   </div>
 </div>
 
@@ -87,39 +87,39 @@ small{color:var(--mut)}
   <main>
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
       <h1 style="margin:0">⚽ Haxball İstatistik</h1>
-      <button type="button" onclick="doLogout()">Çıkış / giriş ekranı</button>
+      <button type="button" id="btnOut">Çıkış / giriş ekranı</button>
     </div>
     <div id="dbErr" style="color:var(--dng);font-weight:600;margin-top:6px"></div>
 
     <div class="c" id="up" hidden>
       <div style="margin-bottom:8px">
-        🎙️ Gemini Key: <input type="password" id="key" size="22"> <button type="button" onclick="saveKey()">Sakla</button>
-        🛡️ reCAPTCHA Key: <input type="text" id="rck" size="22" placeholder="opsiyonel"> <button type="button" onclick="saveRc()">Kaydet</button>
+        🎙️ Gemini Key: <input type="password" id="key" size="22"> <button type="button" id="btnKey">Sakla</button>
+        🛡️ reCAPTCHA Key: <input type="text" id="rck" size="22" placeholder="opsiyonel"> <button type="button" id="btnRc">Kaydet</button>
       </div>
       <div style="margin-bottom:8px;padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         <span>🔗 <b>Oyuncu Birleştir:</b></span>
         <select id="mFrom"><option value="">Silinecek eski nick...</option></select>
         <span>➡️</span>
         <select id="mTo"><option value="">Kalacak asıl nick...</option></select>
-        <button type="button" class="on" onclick="mergePlayers()">Birleştir</button>
+        <button type="button" class="on" id="btnMerge">Birleştir</button>
         <small id="mst"></small>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
         <div><input type="file" id="f" accept=".hbr2" multiple> <small id="st">Rec dosyalarını seç.</small></div>
-        <button type="button" onclick="clearMatches()" class="dng">⚠️ Tümünü Sil</button>
+        <button type="button" id="btnClear" class="dng">⚠️ Tümünü Sil</button>
       </div>
     </div>
 
     <div class="nav">
       <div class="tabs">
-        <button type="button" id="t1" class="on" onclick="setTab(1)">🏆 Toplam</button>
-        <button type="button" id="t2" onclick="setTab(2)">📋 Maçlar</button>
-        <button type="button" id="t3" onclick="setTab(3)">👤 Profil</button>
-        <button type="button" id="t4" onclick="setTab(4)">⚖️ Kadro Kur</button>
-        <button type="button" id="t5" onclick="setTab(5)">⚔️ 1v1 VS</button>
-        <button type="button" id="t6" onclick="setTab(6)">🏛️ Rekorlar</button>
+        <button type="button" id="t1" class="on">🏆 Toplam</button>
+        <button type="button" id="t2">📋 Maçlar</button>
+        <button type="button" id="t3">👤 Profil</button>
+        <button type="button" id="t4">⚖️ Kadro Kur</button>
+        <button type="button" id="t5">⚔️ 1v1 VS</button>
+        <button type="button" id="t6">🏛️ Rekorlar</button>
       </div>
-      <select id="period" onchange="period=this.value;draw()">
+      <select id="period">
         <option value="all">📅 Tüm Zamanlar</option>
         <option value="month">🗓️ Son 30 Gün</option>
         <option value="week">⚡ Son 7 Gün</option>
@@ -134,296 +134,10 @@ small{color:var(--mut)}
       <select id="nplay" style="width:100%;margin-bottom:6px"><option value="">Oyuncu seç...</option></select>
       <textarea id="ntxt" rows="2" placeholder="Oyuncuya not bırak..." style="width:100%"></textarea>
       <div id="ncap"></div>
-      <button type="button" onclick="addNote()" class="on" style="width:100%">📌 Notu Duvara As</button>
+      <button type="button" id="btnNote" class="on" style="width:100%">📌 Notu Duvara As</button>
       <div id="nlist" style="margin-top:8px;max-height:480px;overflow-y:auto"></div>
     </div>
   </aside>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const pbtn = n => '<button type="button" class="plink" onclick="openProf(\'' + esc(n).replace(/'/g, "\\'") + '\')">' + esc(n) + '</button>';
-const COLS = [['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['cl','Clutch'],['sh','Şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['pt','Puan']];
-
-let ai = localStorage.getItem('gem_key') || '';
-let rcKey = localStorage.getItem('rc_key') || '';
-let db = null, auth = null, matches = {}, notes = [];
-let tab = 1, sKey = 'pt', mKey = 'pt', who = '', vsA = '', vsB = '';
-let god = false, period = 'all', pool = new Set(), teams = null, aiC = {};
-let ans = {l:0, n:0}, wId = {l:null, n:null};
-
-if ($('key'))$('key').value = ai;
-if ($('rck'))$('rck').value = rcKey;
-
-function genCap(s, cid) {
-  const a = 1 + Math.floor(Math.random() * 9);
-  const b = 1 + Math.floor(Math.random() * 9);
-  ans[s] = a + b;
-  const el = $(cid);
-  if (el) el.innerHTML = '<div class="cap"><span>⚽ <b>' + a + ' + ' + b + ' = ?</b></span><div><input type="number" id="ci_' + s + '"> <button type="button" onclick="genCap(\'' + s + '\',\'' + cid + '\')">🔄</button></div></div>';
-}
-
-function initCap() {
-  if (rcKey) {
-    window.onRcLoad = () => {
-      try {
-        if (wId.l === null) { $('lcap').innerHTML = ''; wId.l = grecaptcha.render('lcap', {sitekey: rcKey, theme: 'dark'}); }
-        if (wId.n === null) { $('ncap').innerHTML = ''; wId.n = grecaptcha.render('ncap', {sitekey: rcKey, theme: 'dark', size: 'compact'}); }
-      } catch (e) { rcKey = ''; genCap('l', 'lcap'); genCap('n', 'ncap'); }
-    };
-    const s = document.createElement('script');
-    s.src = 'https://www.google.com/recaptcha/api.js?onload=onRcLoad&render=explicit';
-    s.async = true;
-    document.head.appendChild(s);
-  } else {
-    genCap('l', 'lcap');
-    genCap('n', 'ncap');
-  }
-}
-
-function chkCap(s) {
-  if (god) return true;
-  if (rcKey && window.grecaptcha && wId[s] !== null) {
-    const r = grecaptcha.getResponse(wId[s]);
-    if (!r) return false;
-    grecaptcha.reset(wId[s]);
-    return true;
-  }
-  const i = $('ci_' + s);
-  if (!i) return true;
-  const ok = i.value.trim() !== '' && Number(i.value) === ans[s];
-  if (!ok) genCap(s, s === 'l' ? 'lcap' : 'ncap');
-  return ok;
-}
-
-function doGuest() {
-  if (!chkCap('l')) { $('lerr').textContent = '⚠️ Doğrulamayı tamamla!'; return; }
-  $('login').hidden = true;
-  draw();
-}
-
-async function doAdmin() {
-  if (!chkCap('l')) { $('lerr').textContent = '⚠️ Doğrulamayı tamamla!'; return; }
-  if (!auth) { $('lerr').textContent = 'Firebase bağlantısı bekleniyor...'; return; }
-  try {
-    await auth.signInWithEmailAndPassword('admin@haxball.com', $('pw').value);
-    $('pw').value = '';$('lerr').textContent = '';
-  } catch (err) {
-    $('lerr').textContent = 'Hata: ' + err.message;
-  }
-}
-
-async function doLogout() {
-  if (auth) try { await auth.signOut(); } catch (e) {}
-  $('login').hidden = false;
-  if (!rcKey) genCap('l', 'lcap');
-}
-
-function setTab(n) {
-  tab = n;
-  for (let j = 1; j <= 6; j++) $('t' + j).classList.toggle('on', tab === j);
-  draw();
-}
-
-function openProf(n) {
-  who = String(n).trim().toLowerCase();
-  setTab(3);
-}
-
-function saveKey() { ai = $('key').value.trim(); localStorage.setItem('gem_key', ai); alert('Kaydedildi'); }
-function saveRc() { rcKey = $('rck').value.trim(); localStorage.setItem('rc_key', rcKey); location.reload(); }
-
-const pts = p => +((p.g||0)*2.5 + (p.a||0)*2 + (p.sv||0)*1.2 + (p.bl||0)*0.8 + (p.cs||0)*2.5 + (p.cl||0) + (p.sh||0)*0.25 + (p.ps||0)*0.1 - (p.og||0)*2.5).toFixed(2);
-
-function getM() {
-  const all = Object.values(matches).sort((a, b) => (Number(b.no)||0) - (Number(a.no)||0) || String(b.id).localeCompare(String(a.id)));
-  if (period === 'all') return all;
-  const cut = Date.now() - (period === 'week' ? 7 : 30) * 864e5;
-  return all.filter(m => {
-    const s = String(m.date || '');
-    const iso = s.match(/(\d{4})-(\d\d)-(\d\d)/);
-    if (iso) return new Date(iso[1] + '-' + iso[2] + '-' + iso[3]).getTime() >= cut;
-    const tr = s.match(/(\d{1,2})\.(\d{1,2})/);
-    if (tr) return new Date(new Date().getFullYear(), Number(tr[2]) - 1, Number(tr[1])).getTime() >= cut;
-    return true;
-  });
-}
-
-function awards(m) {
-  const sc = (m.players || []).map(p => ({...p, pt: pts(p)})).sort((a, b) => b.pt - a.pt || b.g - a.g);
-  return { mvp: sc[0], r: sc.filter(p => p.t === 1)[0], b: sc.filter(p => p.t === 2)[0] };
-}
-
-function agg(list) {
-  const mp = {};
-  for (const m of list) {
-    const aw = awards(m);
-    const wt = (m.red||0) > (m.blue||0) ? 1 : (m.blue||0) > (m.red||0) ? 2 : 0;
-    for (const p of (m.players || [])) {
-      if (!p || !p.n) continue;
-      const k = String(p.n).trim().toLowerCase();
-      if (!mp[k]) mp[k] = {key:k, n:p.n, m:0, g:0, a:0, sv:0, bl:0, cs:0, cl:0, sh:0, ps:0, to:0, k:0, og:0, w:0, mvp:0, pt:0};
-      const u = mp[k];
-      u.n = p.n;
-      u.m++;
-      for (const f of ['g','a','sv','bl','cs','cl','sh','ps','to','k','og']) u[f] += (p[f] || 0);
-      if (wt && p.t === wt) u.w++;
-      if (aw.mvp && String(aw.mvp.n).trim().toLowerCase() === k) u.mvp++;
-      u.pt = +(u.pt + pts(p)).toFixed(2);
-    }
-  }
-  return Object.values(mp);
-}
-
-function drawSide() {
-  const ag = agg(getM()), pb = $('pulse');
-  if (pb) pb.innerHTML = ag.length ? [['👑 Puan','pt'],['⚽ Gol','g'],['🎯 Asist','a'],['🧤 Kurtarış','sv'],['⭐ MVP','mvp']].map(([l, k]) => {
-    const t = [...ag].sort((a, b) => b[k] - a[k])[0];
-    return '<div class="prow"><small>' + l + '</small><span>' + pbtn(t.n) + ' <b>(' + t[k] + ')</b></span></div>';
-  }).join('') : '<small>Maç verisi yok.</small>';
-
-  const allPlayers = agg(Object.values(matches)).sort((a, b) => a.n.localeCompare(b.n));
-  const sel = $('nplay');
-  if (sel) {
-    const c = sel.value;
-    sel.innerHTML = '<option value="">Oyuncu seç...</option>' + allPlayers.map(x => '<option value="' + esc(x.n) + '"' + (c === x.n ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('');
-  }
-  const mf = $('mFrom'), mt =$('mTo');
-  if (mf && mt) {
-    const cf = mf.value, ct = mt.value;
-    mf.innerHTML = '<option value="">Silinecek eski nick...</option>' + allPlayers.map(x => '<option value="' + esc(x.key) + '"' + (cf === x.key ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('');
-    mt.innerHTML = '<option value="">Kalacak asıl nick...</option>' + allPlayers.map(x => '<option value="' + esc(x.key) + '"' + (ct === x.key ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('');
-  }
-  const nl = $('nlist');
-  if (nl) nl.innerHTML = notes.length ? notes.map(n => '<div class="note">' + (god ? '<button type="button" class="dng" style="float:right;padding:1px 6px" onclick="delNote(\'' + esc(n.id) + '\')">✕</button>' : '') + '<b>' + pbtn(n.player) + '</b> <small>' + esc(n.date || '') + '</small><div style="margin-top:4px">' + esc(n.text) + '</div></div>').join('') : '<small>Henüz not yok.</small>';
-}
-
-async function mergePlayers() {
-  if (!db || !god) return;
-  const fromKey = $('mFrom').value, toKey =$('mTo').value;
-  if (!fromKey || !toKey) { alert('İki oyuncuyu da seçmelisin!'); return; }
-  if (fromKey === toKey) { alert('Aynı oyuncuyu kendisiyle birleştiremezsin!'); return; }
-  const allPlayers = agg(Object.values(matches));
-  const fromObj = allPlayers.find(x => x.key === fromKey), toObj = allPlayers.find(x => x.key === toKey);
-  if (!fromObj || !toObj) return;
-  if (!confirm('"' + fromObj.n + '" nicki kalıcı olarak silinecek ve tüm istatistikleri "' + toObj.n + '" üzerine aktarılacak. Onaylıyor musun?')) return;
-  $('mst').textContent = '⏳ Birleştiriliyor...';
-  try {
-    const bt = db.batch();
-    let updated = 0;
-    for (const m of Object.values(matches)) {
-      const plist = m.players || [];
-      if (!plist.some(p => String(p.n || '').trim().toLowerCase() === fromKey)) continue;
-      const mergedMap = {};
-      for (const p of plist) {
-        const k = String(p.n || '').trim().toLowerCase();
-        const targetKey = (k === fromKey) ? toKey : k;
-        const targetName = (k === fromKey || k === toKey) ? toObj.n : p.n;
-        if (!mergedMap[targetKey]) {
-          mergedMap[targetKey] = {...p, n: targetName};
-        } else {
-          for (const f of ['g','a','sv','bl','cs','cl','sh','ps','to','k','og']) {
-            mergedMap[targetKey][f] = (mergedMap[targetKey][f] || 0) + (p[f] || 0);
-          }
-        }
-      }
-      bt.update(db.collection('matches').doc(m.id), {players: Object.values(mergedMap)});
-      updated++;
-    }
-    for (const n of notes) {
-      if (String(n.player || '').trim().toLowerCase() === fromKey) {
-        bt.update(db.collection('notes').doc(n.id), {player: toObj.n});
-      }
-    }
-    await bt.commit();
-    if (who === fromKey) who = toKey;
-    pool.delete(fromKey);
-    $('mst').textContent = '✅ "' + fromObj.n + '" silindi, ' + updated + ' maçta "' + toObj.n + '" ile birleştirildi!';
-  } catch (err) {
-    $('mst').textContent = '';
-    alert('Birleştirme hatası: ' + err.message);
-  }
-}
-
-function tbl(rows, key, isM) {
-  const s = [...rows].sort((a, b) => (b[key]||0) - (a[key]||0));
-  let h = '<table><thead><tr><th>Oyuncu</th>';
-  for (const [k, l] of COLS) {
-    if (isM && (k === 'm' || k === 'w' || k === 'mvp')) continue;
-    h += '<th onclick="' + (isM ? 'mKey' : 'sKey') + '=\'' + k + '\';draw()">' + l + (key === k ? ' ▼' : '') + '</th>';
-  }
-  h += '</tr></thead><tbody>';
-  for (const r of s) {
-    h += '<tr><td>' + pbtn(r.n) + '</td>';
-    for (const [k] of COLS) {
-      if (isM && (k === 'm' || k === 'w' || k === 'mvp')) continue;
-      h += '<td>' + (r[k] || 0) + '</td>';
-    }
-    h += '</tr>';
-  }
-  return h + '</tbody></table>';
-}
-
-async function askAI(pr, id) {
-  if (!ai) { alert('Gemini API key gir!'); return; }
-  const el = $(id);
-  if (el) el.innerHTML = '<div class="aibox">🎙️ Yorum hazırlanıyor...</div>';
-  try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(ai), {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({contents: [{parts: [{text: pr}]}]})
-    });
-    const d = await r.json();
-    if (d.error) throw new Error(d.error.message);
-    const t = d?.candidates?.[0]?.content?.parts?.[0]?.text || 'Yorum yok.';
-    aiC[id] = t;
-    if (el) el.innerHTML = '<div class="aibox">' + esc(t) + '</div>';
-  } catch (e) {
-    if (el) el.innerHTML = '<div class="aibox" style="border-color:var(--dng)">Hata: ' + esc(e.message) + '</div>';
-  }
-}
-
-function runAiGen() { askAI('Halı saha Haxball spikeri olarak şu özeti esprili yorumla: ' + JSON.stringify(agg(getM()).map(x => ({ad: x.n, g: x.g, a: x.a, pt: x.pt}))), 'aiGenOut'); }
-function runAiM(id, n) { const m = matches[id]; if (m) askAI('Halı saha Haxball spikeri olarak ' + n + '. Maçı yorumla: Kırmızı ' + (m.red||0) + '-' + (m.blue||0) + ' Mavi ' + JSON.stringify(m.players), 'ai_' + id); }
-
-function togglePool(k) { pool.has(k) ? pool.delete(k) : pool.add(k); draw(); }
-function makeTeams() {
-  const a = agg(getM()).filter(x => pool.has(x.key)).map(x => ({...x, av: x.pt / (x.m || 1)})).sort((a, b) => b.av - a.av);
-  if (a.length < 2) { alert('En az 2 oyuncu seç!'); return; }
-  const t1 = [], t2 = [];
-  let s1 = 0, s2 = 0;
-  for (const p of a) {
-    if (t1.length <= t2.length && s1 <= s2) { t1.push(p); s1 += p.av; }
-    else { t2.push(p); s2 += p.av; }
-  }
-  teams = {t1, t2, a1: (s1 / t1.length).toFixed(1), a2: (s2 / t2.length).toFixed(1)};
-  draw();
-}
-
-async function addNote() {
-  const pl = $('nplay').value, tx =$('ntxt').value.trim();
-  if (!pl || !tx) { alert('Oyuncu seç ve not yaz!'); return; }
-  if (!chkCap('n')) { alert('⚠️ Doğrulamayı tamamla!'); return; }
-  if (db) {
-    try {
-      await db.collection('notes').add({player: pl, text: tx, date: new Date().toLocaleDateString('tr-TR', {day: '2-digit', month: '2-digit'}), ts: Date.now()});
-      $('ntxt').value = '';
-    } catch (err) { alert('Not yazılamadı: ' + err.message); }
-  }
-}
-
-async function delMatch(id) { if (db && confirm('Bu maç silinsin mi?')) await db.collection('matches').doc(id).delete(); }
-async function delNote(id) { if (db && confirm('Not silinsin mi?')) await db.collection('notes').doc(id).delete(); }
-async function clearMatches() {
-  if (db && confirm('Tüm maçlar silinsin mi?')) {
-    const s = await db.collection('matches').get(), bt = db.batch();
-    s.forEach(d => bt.delete(d.ref));
-    await bt.commit();
-  }
-}
-
-function draw() {
-  drawSide();
-  const list = getM(), ag = agg(list), v = $('v');
-  if (tab === 1) {
-    v.innerHTML = ag.length ? '<div class="c"><h3 style="margin-top:0">🏆 Genel Puan Durumu</h3>' + tbl(ag
