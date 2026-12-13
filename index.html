@@ -68,14 +68,20 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
 .note-del{float:right;background:none;border:none;color:var(--dng);padding:0 4px;font-size:12px;cursor:pointer}
 .pulse-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 .pulse-row:last-child{border-bottom:none}
+.cap-box{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.cap-box input{width:64px;text-align:center;font-weight:700}
 </style></head><body>
 
 <div id="login">
-  <div class="c">
-    <h2>Yönetici girişi</h2>
-    <input type="password" id="pw" placeholder="yönetici şifresi">
-    <button type="button" id="adm">Giriş</button>
-    <p id="lerr" style="color:var(--dng)"></p>
+  <div class="c" style="min-width:300px">
+    <h2 style="margin-top:0">⚽ Halı Saha Girişi</h2>
+    <div style="margin-bottom:10px">
+      <input type="password" id="pw" placeholder="yönetici şifresi">
+      <button type="button" id="adm">Giriş</button>
+    </div>
+    <!-- Giriş CAPTCHA Alanı -->
+    <div id="loginCapArea" style="display:flex;justify-content:center;margin:8px 0"></div>
+    <p id="lerr" style="color:var(--dng);margin:6px 0"></p>
     <button type="button" id="guest">👀 Ziyaretçi girişi</button>
   </div>
 </div>
@@ -108,7 +114,8 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
     </div>
 
     <div class="c" id="up" hidden>
-      <p style="margin-top:0">🎙️ AI yorumu için Gemini anahtarı: <input type="password" id="key" size="28"> <button type="button" id="ksave">Bu tarayıcıda sakla</button></p>
+      <p style="margin-top:0">🎙️ AI yorumu için Gemini anahtarı: <input type="password" id="key" size="26"> <button type="button" id="ksave">Sakla</button></p>
+      <p style="margin-top:0">🛡️ reCAPTCHA v2 Site Key <small>(opsiyonel, boşsa mini doğrulama çalışır)</small>: <input type="text" id="rcKey" size="28" placeholder="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"> <button type="button" id="rcSave">Kaydet</button></p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
         <div><input type="file" id="f" accept=".hbr2" multiple> <div id="st" style="margin-top:6px"><small>Rec dosyalarını seç, gerisini site sayar.</small></div></div>
         <button type="button" id="clearAll" class="dng">⚠️ Tüm Maçları ve İstatistikleri Sil</button>
@@ -144,6 +151,8 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
       <div style="display:flex;flex-direction:column;gap:6px">
         <select id="notePlayer" style="width:100%"><option value="">Oyuncu seç...</option></select>
         <textarea id="noteText" rows="2" placeholder="Örn: Kaleye geçince panter kesiliyor..." style="width:100%;resize:vertical"></textarea>
+        <!-- Not Duvarı CAPTCHA Alanı -->
+        <div id="noteCapArea"></div>
         <button type="button" id="addNoteBtn" class="on" style="width:100%">📌 Notu Duvara As</button>
       </div>
       <div id="notesList" style="margin-top:10px;max-height:540px;overflow-y:auto"></div>
@@ -178,6 +187,87 @@ const pbtn=(name,prefix='')=>'<button type="button" class="plink" data-prof="'+e
 const COLS=[['m','Maç'],['g','Gol'],['a','Asist'],['sv','Kurtarış'],['bl','Önleme'],['cs','CS'],['cl','Clutch'],['sh','İsabetli şut'],['ps','Pas'],['to','Temas'],['k','Vuruş'],['og','KK'],['w','Galibiyet'],['mvp','MVP'],['pt','Puan']];
 let ai=null,db=null,auth=null,matches={},notes=[],tab=1,sortKey='pt',macKey='pt',who='',vsA='',vsB='',god=false,ed=null,period='all',pool=new Set(),balancedTeams=null,aiCache={};
 
+/* --- HİBRİT CAPTCHA SİSTEMİ (MİNİ DOĞRULAMA + GOOGLE RECAPTCHA V2) --- */
+let rcSiteKey = localStorage.getItem('rc_site_key') || '';
+let capAnswers = { login: 0, note: 0 };
+let rcWidgetIds = { login: null, note: null };
+
+function genMiniCap(slot, containerId) {
+  const a = Math.floor(Math.random() * 9) + 1;
+  const b = Math.floor(Math.random() * 9) + 1;
+  capAnswers[slot] = a + b;
+  const el = $(containerId);
+  if (!el) return;
+  el.innerHTML = `<div class="cap-box" style="width:100%">
+    <span>⚽ Doğrulama: <b>${a} + ${b} = ?</b></span>
+    <div style="display:flex;gap:4px;align-items:center">
+      <input type="number" id="capInp_${slot}" placeholder="?">
+      <button type="button" onclick="genMiniCap('${slot}','${containerId}')" title="Yenile" style="padding:4px 8px">🔄</button>
+    </div>
+  </div>`;
+}
+
+function initCaptchaSystem() {
+  if (rcSiteKey) {
+    // Google reCAPTCHA v2 scriptini yükle
+    if (!document.getElementById('rcScript')) {
+      window.onRecaptchaLoad = () => renderGoogleWidgets();
+      const s = document.createElement('script');
+      s.id = 'rcScript';
+      s.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit';
+      s.async = true;
+      s.defer = true;
+      document.head.appendChild(s);
+    } else if (window.grecaptcha && window.grecaptcha.render) {
+      renderGoogleWidgets();
+    }
+  } else {
+    genMiniCap('login', 'loginCapArea');
+    genMiniCap('note', 'noteCapArea');
+  }
+}
+
+function renderGoogleWidgets() {
+  try {
+    if ($('loginCapArea') && rcWidgetIds.login === null) {$('loginCapArea').innerHTML = '';
+      rcWidgetIds.login = grecaptcha.render('loginCapArea', { sitekey: rcSiteKey, theme: 'dark' });
+    }
+    if ($('noteCapArea') && rcWidgetIds.note === null) {$('noteCapArea').innerHTML = '';
+      rcWidgetIds.note = grecaptcha.render('noteCapArea', { sitekey: rcSiteKey, theme: 'dark', size: 'compact' });
+    }
+  } catch (e) {
+    console.warn('reCAPTCHA yüklenemedi, mini doğrulamaya dönülüyor:', e);
+    genMiniCap('login', 'loginCapArea');
+    genMiniCap('note', 'noteCapArea');
+  }
+}
+
+function verifyCaptcha(slot) {
+  if (god) return true; // Yönetici giriş yaptıysa not eklerken CAPTCHA sorma
+  if (rcSiteKey && window.grecaptcha && rcWidgetIds[slot] !== null) {
+    const resp = grecaptcha.getResponse(rcWidgetIds[slot]);
+    if (!resp) return false;
+    grecaptcha.reset(rcWidgetIds[slot]);
+    return true;
+  } else {
+    const inp = $('capInp_' + slot);
+    if (!inp) return true;
+    const ok = Number(inp.value) === capAnswers[slot];
+    genMiniCap(slot, slot === 'login' ? 'loginCapArea' : 'noteCapArea');
+    return ok;
+  }
+}
+
+if ($('rcKey'))$('rcKey').value = rcSiteKey;
+$('rcSave').onclick = () => {
+  rcSiteKey = $('rcKey').value.trim();
+  localStorage.setItem('rc_site_key', rcSiteKey);
+  alert(rcSiteKey ? 'reCAPTCHA Site Key kaydedildi! Sayfa yenileniyor...' : 'reCAPTCHA anahtarı temizlendi, mini doğrulamaya geçildi.');
+  location.reload();
+};
+initCaptchaSystem();
+/* ------------------------------------------------------------------- */
+
 try{
   firebase.initializeApp(firebaseConfig);
   db=firebase.firestore();
@@ -185,7 +275,10 @@ try{
   auth.onAuthStateChanged(u=>{
     god=!!u;
     $('up').hidden=!god;
-    if(god)$('login').hidden=true;
+    if(god){
+      $('login').hidden=true;
+      if($('noteCapArea'))$('noteCapArea').innerHTML='<small style="color:var(--acc)">🛡️ Yönetici doğrulandı (CAPTCHA muaf)</small>';
+    }
     draw();
   });
   db.collection('matches').onSnapshot(snap=>{
@@ -204,12 +297,21 @@ if(localStorage.getItem('gem_key')){$('key').value=localStorage.getItem('gem_key
 $('ksave').onclick=()=>{ai=$('key').value.trim();localStorage.setItem('gem_key',ai);alert('Gemini anahtarı bu tarayıcıya kaydedildi!')};
 
 $('adm').onclick=async()=>{$('lerr').textContent='';
+  if(!verifyCaptcha('login')){$('lerr').textContent='⚠️ Lütfen önce robot olmadığını doğrula!';return}
   try{
     await auth.signInWithEmailAndPassword(ADMIN_EMAIL,$('pw').value);$('pw').value='';
   }catch(e){$('lerr').textContent='Hatalı şifre veya giriş hatası: '+e.message}
 };
-$('guest').onclick=()=>{$('login').hidden=true;draw()};
-$('out').onclick=async()=>{if(auth)try{await auth.signOut()}catch(e){}$('login').hidden=false};
+$('guest').onclick=()=>{$('lerr').textContent='';
+  if(!verifyCaptcha('login')){$('lerr').textContent='⚠️ Ziyaretçi girişi için önce doğrulamayı tamamla!';return}
+  $('login').hidden=true;
+  draw();
+};
+$('out').onclick=async()=>{
+  if(auth)try{await auth.signOut()}catch(e){}
+  $('login').hidden=false;
+  if(!rcSiteKey)genMiniCap('login','loginCapArea');
+};
 
 for(let i=1;i<=6;i++){
   $('t'+i).onclick=()=>{
@@ -328,6 +430,7 @@ $('addNoteBtn').onclick=async()=>{
   const text=$('noteText').value.trim();
   if(!player){alert('Önce listeden bir oyuncu seçmelisin!');return}
   if(!text){alert('Boş kağıt asılmaz, bir iki kelime yaz!');return}
+  if(!verifyCaptcha('note')){alert('⚠️ Bot koruması: Doğrulamayı doğru tamamlamalısın!');return}
   try{
     const dt=new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'});
     await db.collection('notes').add({player,text,date:dt,ts:Date.now()});
@@ -418,117 +521,4 @@ async function parse(bytes,progress){
         const timeStr=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
         if(l){
           let s=l.t===scorer?l:null,i=-1;
-          if(!s&&cur.threatBy&&cur.threatBy.t===scorer){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}
-          if(s){
-            const sp=P({name:s.n,team:{id:s.t}});
-            sp.g++;
-            if(isClutchGoal)sp.cl++;
-            cur.goals.push({t:scorer,sc:cur.red+'-'+cur.blue,n:s.n,tm:timeStr,og:false});
-            const as=rest.slice(i+1)[0];
-            if(as&&as.t===scorer&&as.n!==s.n&&cur.ticks-as.at<300)P({name:as.n,team:{id:as.t}}).a++;
-          }else{
-            P({name:l.n,team:{id:l.t}}).og++;
-            cur.goals.push({t:scorer,sc:cur.red+'-'+cur.blue,n:l.n+' (KK)',tm:timeStr,og:true});
-          }
-        }
-        cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[];cur.shots=[];return;
-      }
-      if(Math.hypot(b.speed.x,b.speed.y)>0.1)cur.dead=false;
-      if(cur.dead)return;
-      cur.ticks++;
-      for(const p of r.state.players){
-        if(p.disc&&p.team.id>0){
-          const s=P(p);s.ticks++;
-          s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x;
-        }
-      }
-      const th=threat(b);
-      if(th&&!cur.threat){
-        cur.threat=th;
-        const sh=cur.shots[cur.shots.length-1];
-        if(sh&&sh.t!==th){sh.sh++;cur.threatBy={n:sh.n,t:sh.t}}
-      }else if(!th&&cur.threat){
-        for(const d of cur.pend){
-          if(d.t===cur.threat){d.bl++;cur.saves.push(d.n)}
-        }
-        cur.threat=0;cur.pend=[];cur.threatBy=null;
-      }
-    }
-    const HB=window.HaxballJS||window.nodeHaxball;
-    if(!HB)throw new Error('Haxball motoru yüklenemedi.');
-    const api=await (typeof HB==='function'?HB():HB);
-    r=api.Replay.read(bytes);
-    r.onTick=tick;
-    r.onPlayerBallKick=id=>touch(id,true);
-    r.onPlayerInput=()=>{};
-    r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};
-    if(r.onCollisionDiscVsDisc){
-      r.onCollisionDiscVsDisc=(d1,d2)=>{
-        const p=r.state.players.find(x=>x.disc&&(x.disc.index===d1||x.disc.index===d2));
-        if(p)touch(p.id,false);
-      };
-    }
-    const total=r.getDuration?r.getDuration()*60:10000;
-    let step=0;
-    while(r.step()){
-      clock+=16.6667;
-      step++;
-      if(progress&&step%1500===0)progress(Math.min(99,Math.round(step/total*100)));
-    }
-    close();
-  }catch(e){err=e}finally{
-    if(real)Object.defineProperty(performance,'now',real);
-  }
-  if(err)throw err;
-  return out;
-}
-
-$('f').onchange=async e=>{
-  const files=[...e.target.files];
-  if(!files.length)return;
-  $('st').innerHTML='<small>⏳ Kayıtlar okunuyor, VAR odası inceliyor...</small>';
-  let added=0;
-  for(const file of files){
-    try{
-      const buf=new Uint8Array(await file.arrayBuffer());
-      const parsed=await parse(buf,pct=>{$('st').innerHTML='<small>⏳ '+esc(file.name)+' analiz ediliyor (%'+pct+')...</small>'});
-      const dt=new Date(file.lastModified||Date.now()).toISOString().slice(0,10);
-      let baseNo=Object.keys(matches).length;
-      for(const m of parsed){
-        baseNo++;
-        await db.collection('matches').add({...m,date:dt,no:baseNo,file:file.name});
-        added++;
-      }
-    }catch(err){
-      alert(file.name+' okunamadı: '+err.message);
-    }
-  }
-  $('st').innerHTML='<small>✅ '+added+' maç veritabanına eklendi!</small>';
-  e.target.value='';
-};
-
-$('clearAll').onclick=async()=>{
-  if(!confirm('Tüm maçları ve halı saha tarihini silmek istediğine emin misin?'))return;
-  const snap=await db.collection('matches').get();
-  const batch=db.batch();
-  snap.forEach(d=>batch.delete(d.ref));
-  await batch.commit();
-};
-
-async function delMatch(id){
-  if(!confirm('Bu maçı silmek istiyor musun?'))return;
-  await db.collection('matches').doc(id).delete();
-}
-
-function renderTeamTable(players){
-  const sorted=[...players].map(p=>({...p,pt:pts(p)})).sort((a,b)=>(b[macKey]||0)-(a[macKey]||0));
-  let h='<table><thead><tr><th>Oyuncu</th>';
-  for(const [k,lbl] of COLS){
-    if(k==='m'||k==='w'||k==='mvp')continue;
-    h+='<th data-ms="'+k+'">'+lbl+(macKey===k?' ▼':'')+'</th>';
-  }
-  h+='</tr></thead><tbody>';
-  for(const p of sorted){
-    h+='<tr><td>'+pbtn(p.n)+'</td>';
-    for(const [k] of COLS){
-      if(k==='m'||
+          if
