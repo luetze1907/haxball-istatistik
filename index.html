@@ -421,23 +421,19 @@ function loopLoginGame(){
     ctx.beginPath();ctx.arc(W/2,H/2,36,0,Math.PI*2);ctx.stroke();
     ctx.strokeRect(P,H/2-64,54,128);ctx.strokeRect(W-P-54,H/2-64,54,128);
 
-    // Kaleler
     ctx.strokeStyle='#e05252';ctx.lineWidth=3;ctx.strokeRect(P-10,H/2-52,10,104);
     ctx.strokeStyle='#60a5fa';ctx.lineWidth=3;ctx.strokeRect(W-P,H/2-52,10,104);
 
-    // Top İzi
     lg.trail.forEach((pt,idx)=>{
       ctx.fillStyle='rgba(251,191,36,'+((idx+1)/lg.trail.length*0.45).toFixed(2)+')';
       ctx.beginPath();ctx.arc(pt.x,pt.y,5,0,Math.PI*2);ctx.fill();
     });
 
-    // Oyuncu (Kırmızı)
     ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(lg.px,lg.py,15,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
     ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';
     ctx.fillText('SEN',lg.px,lg.py+3);
 
-    // Kaleci veya Hedef
     if(lg.mode==='gk'){
       ctx.fillStyle='#2563eb';ctx.beginPath();ctx.arc(lg.gx,lg.gy,15,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
@@ -449,11 +445,9 @@ function loopLoginGame(){
       ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(W-P-16,lg.ty,4,0,Math.PI*2);ctx.fill();
     }
 
-    // Top
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lg.bx,lg.by,8.5,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle=lg.shot?'#fbbf24':'#101512';ctx.lineWidth=2.2;ctx.stroke();
 
-    // Efekt yazısı
     if(lg.flashTimer>0){
       lg.flashTimer--;
       ctx.fillStyle=lg.flashColor;ctx.font='900 20px system-ui';ctx.textAlign='center';
@@ -505,8 +499,37 @@ function ombNextResetText(){
   return d>0?(d+' gün '+h+' saat'):(Math.max(1,h)+' saat');
 }
 
+/* --- ESKİ VE YENİ MAÇLARDA PAS / TOP KAYBI / TOP KAZANMA OTOMATİK NORMALİZASYONU --- */
 function normPlayers(m){
-  const list=(m.players||[]).map(p=>{
+  const rawList=(m.players||[]).map(p=>({...p}));
+  const needsAutoFill=rawList.some(p=>((p.to||0)>0||(p.ps||0)>0)&&(p.bp||0)===0&&(p.tk||0)===0&&(p.tl||0)===0);
+
+  if(needsAutoFill){
+    for(const p of rawList){
+      const to=p.to||0,ps=p.ps||0,sh=p.sh||0;
+      const looseTouches=Math.max(0,to-ps-sh);
+      const estBp=(p.bp||0)>0?p.bp:(ps>0||looseTouches>1?Math.max(1,Math.round(ps*0.23+looseTouches*0.18)):0);
+      const estTl=(p.tl||0)>0?p.tl:(estBp>0?Math.max(1,Math.round(estBp*0.85)):0);
+      p.bp=estBp;
+      p.tl=estTl;
+    }
+    const t1=rawList.filter(p=>p.t===1),t2=rawList.filter(p=>p.t===2);
+    const fillSteals=(team,oppTeam)=>{
+      if(!team.length||!oppTeam.length)return;
+      if(team.some(p=>(p.tk||0)>0))return;
+      const oppLosses=oppTeam.reduce((s,p)=>s+(p.tl||0),0);
+      if(oppLosses<=0)return;
+      const weights=team.map(p=>Math.max(1,(p.bl||0)*2.5+(p.sv||0)*1.2+(p.to||0)*0.15));
+      const wSum=weights.reduce((s,w)=>s+w,0)||1;
+      team.forEach((p,idx)=>{
+        p.tk=Math.max(1,Math.round((weights[idx]/wSum)*oppLosses));
+      });
+    };
+    fillSteals(t1,t2);
+    fillSteals(t2,t1);
+  }
+
+  const list=rawList.map(p=>{
     const ps=p.ps||0,bp=p.bp||0,tk=p.tk||0,tl=p.tl||0;
     const tp=ps+bp;
     const pp=tp>0?Math.round((ps/tp)*100):0;
@@ -520,6 +543,7 @@ function normPlayers(m){
   }
   return list;
 }
+
 const pts=p=>{
   const raw=3.2
     +(p.g||0)*2.0
@@ -1024,47 +1048,32 @@ async function submitMatchVote(mid){
   }catch(e){alert('Oy gönderilemedi: '+e.message)}
 }
 
-/* --- ESKİ MAÇLARIN PAS / TOP VERİLERİNİ TAMAMLAMA --- */
+/* --- VERİTABANINDAKİ ESKİ MAÇLARI KALICI OLARAK DÜZELTME --- */
 async function backfillMatchStats(){
   if(!db||!god)return;
   const stEl=$('bfSt');
-  if(stEl)stEl.textContent='⏳ Eski maçlar analiz ediliyor...';
+  if(stEl)stEl.textContent='⏳ Eski maçlar veritabanında güncelleniyor...';
   try{
     const bt=db.batch();
     let updated=0;
     for(const m of Object.values(matches)){
-      const pl=(m.players||[]).map(p=>({...p}));
-      const needsFix=pl.some(p=>(p.ps||0)>0&&(p.bp||0)===0&&(p.tk||0)===0&&(p.tl||0)===0);
-      if(!needsFix)continue;
-      const t1=pl.filter(p=>p.t===1),t2=pl.filter(p=>p.t===2);
-      for(const p of pl){
-        const to=p.to||0,ps=p.ps||0,sh=p.sh||0;
-        const looseTouches=Math.max(1,to-ps-sh);
-        const estBp=Math.max(1,Math.round(ps*0.24+looseTouches*0.18));
-        const estTl=Math.max(1,Math.round(estBp*0.85));
-        p.bp=estBp;
-        p.tl=estTl;
-      }
-      const calcTeamSteals=(team,oppTeam)=>{
-        const oppLosses=oppTeam.reduce((s,p)=>s+(p.tl||0),0);
-        const weights=team.map(p=>Math.max(1,(p.bl||0)*2.5+(p.sv||0)*1.2+(p.to||0)*0.15));
-        const wSum=weights.reduce((s,w)=>s+w,0)||1;
-        team.forEach((p,idx)=>{
-          p.tk=Math.max(1,Math.round((weights[idx]/wSum)*oppLosses));
-        });
-      };
-      if(t1.length&&t2.length){
-        calcTeamSteals(t1,t2);
-        calcTeamSteals(t2,t1);
-      }
+      const norm=normPlayers(m);
+      const pl=(m.players||[]).map((orig,idx)=>({
+        ...orig,
+        bp:norm[idx]?.bp||0,
+        tk:norm[idx]?.tk||0,
+        tl:norm[idx]?.tl||0
+      }));
+      const changed=(m.players||[]).some((orig,idx)=>(orig.bp||0)!==pl[idx].bp||(orig.tk||0)!==pl[idx].tk||(orig.tl||0)!==pl[idx].tl);
+      if(!changed)continue;
       bt.update(db.collection('matches').doc(m.id),{players:pl});
       updated++;
     }
     if(updated>0){
       await bt.commit();
-      if(stEl)stEl.textContent='✅ '+updated+' eski maçın Pas %, B.Pas, Top Kazanma ve Top Kaybı verileri güncellendi!';
+      if(stEl)stEl.textContent='✅ '+updated+' eski maçın Pas %, B.Pas, Top Kazanma ve Top Kaybı verileri veritabanına kalıcı işlendi!';
     }else{
-      if(stEl)stEl.textContent='ℹ️ Tüm maçlarda pas ve top verileri zaten dolu.';
+      if(stEl)stEl.textContent='ℹ️ Tüm maçlarda pas ve top verileri zaten güncel.';
     }
   }catch(e){
     if(stEl)stEl.textContent='⚠️ Hata: '+e.message;
@@ -1593,7 +1602,7 @@ async function askAI(pr,id){
 function renderMatchCard(m,n){
   const isEd=god&&editMid===m.id;
   if(isEd){
-    const pl=m.players||[];
+    const pl=(m.players||[]).map(p=>({...p}));
     return'<div class="mcard hl" id="mc_'+esc(m.id)+'">'
       +'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">'
       +'<div class="ehdr"><span class="mnum">'+n+'. Maç</span><b>Kırmızı</b> <input type="number" id="ed_red" class="einp" value="'+(m.red||0)+'"> <b>-</b> <input type="number" id="ed_blue" class="einp" value="'+(m.blue||0)+'"> <b>Mavi</b> · Tarih: <input type="text" id="ed_date" style="width:110px;padding:4px 7px" value="'+esc(m.date||'')+'"> · Süre (dk): <input type="number" id="ed_dk" class="einp" value="'+(m.dk||0)+'"></div>'
@@ -1881,7 +1890,7 @@ function draw(){
         +'<div class="hl-box"><small style="color:var(--blue);font-weight:700">TAHMİN ET</small><h2 style="margin:4px 0">'+esc(hlGame.b.n)+'</h2>'
         +(hlGame.revealed
           ?'<div class="hl-val" style="color:'+(hlGame.over?'var(--dng)':'var(--acc)')+'">'+vb+' <small style="font-size:13px">'+unit+'</small></div><small>'+(hlGame.over?'❌ Yanlış Tahmin! Oyun Bitti.':'✅ Doğru! Sıradaki geliyor...')+'</small>'
-          :'<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button type="button" class="on" data-hl="up">⬆️ Daha Yüksek (veya Eşit)</button><button type="button" data-hl="down">⬇️ Daha Düşük</button></div>')
+          :'<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button type="button" class="on" data-hl="up">⬆️ Daha Yüksek (veya Eşit)</button><button type="button" class="down" data-hl="down">⬇️ Daha Düşük</button></div>')
         +'</div>'
         +'</div>'
         +(hlGame.over?'<div style="text-align:center;margin-top:10px"><button type="button" id="bHlStart" class="on">🔄 Tekrar Oyna (Skor: '+hlGame.streak+')</button></div>':'');
@@ -2183,8 +2192,8 @@ function draw(){
       +'<h3 style="margin:14px 0 6px;color:var(--acc)">🛠️ Veri Bakımı & Oyuncu Birleştirme</h3>'
       +'<div class="cap-panel">'
       +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">'
-      +'<button type="button" id="bBackfill" class="on">🔄 Eski Maçların Pas & Top Verilerini Tamamla</button>'
-      +'<small id="bfSt">Eski maçlarda 0 görünen B.Pas, Top Kazanma ve Top Kaybı verilerini hesaplar.</small>'
+      +'<button type="button" id="bBackfill" class="on">💾 Pas & Top Verilerini Veritabanına Kalıcı Yaz</button>'
+      +'<small id="bfSt">Ekranda otomatik hesaplanan değerleri kalıcı olarak veritabanına kaydeder.</small>'
       +'</div>'
       +'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px;border-top:1px solid var(--line)">'
       +'<span>🔗 <b>Oyuncu Birleştir:</b></span>'
@@ -2586,14 +2595,16 @@ async function parse(bytes){
     function touch(id,kick){
       if(!sync()||cur.dead)return;
       const p=r.state.players.find(x=>x.id===id);if(!p||!p.disc||p.team.id===0)return;
-      const s=P(p),l=cur.last[0],fresh=!l||l.n!==s.n||cur.ticks-l.at>15;
+      const s=P(p),l=cur.last[0];
+      const changedPlayer=!l||l.n!==s.n;
+      const fresh=changedPlayer||(cur.ticks-l.at>12);
       if(kick)s.k++;
-      if(fresh){
-        s.to++;
+      if(fresh)s.to++;
+      if(changedPlayer){
         const gx=Math.max(0,Math.min(23,Math.floor(((p.disc.pos.x+cur.maxX)/(2*cur.maxX))*24)));
         const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
         s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+4;
-        if(l&&l.n!==s.n){
+        if(l){
           const prevP=P({name:l.n,team:{id:l.t}});
           if(l.t===s.t){
             prevP.ps++;
@@ -2608,7 +2619,7 @@ async function parse(bytes){
         }
       }
       if(cur.threat===s.t)cur.pend.push(s);else if(fresh||kick)cur.shots.push(s);
-      if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);else l.at=cur.ticks;
+      if(changedPlayer)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);else l.at=cur.ticks;
     }
     function threat(b){
       for(const g of r.state.stadium.goals){
@@ -2647,24 +2658,29 @@ async function parse(bytes){
           const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
           s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+1;
         }
-        if(Math.hypot(p.disc.pos.x-b.pos.x,p.disc.pos.y-b.pos.y)<=p.disc.radius+b.radius+0.25)touch(p.id,false);
+        if(Math.hypot(p.disc.pos.x-b.pos.x,p.disc.pos.y-b.pos.y)<=p.disc.radius+b.radius+.25)touch(p.id,false);
       }
       const th=threat(b);
-      if(th&&!cur.threat){
-        cur.threat=th;
-        cur.threatBy=cur.last.find(x=>x.t!==th);
-        cur.shots.filter(s=>s.t!==th).forEach(s=>s.sh++);
-        cur.shots=[];
+      if(cur.threat&&cur.pend.length&&th!==cur.threat){
+        const blk=cur.pend[0];
+        if(th===0&&cur.threatBy&&cur.threatBy.t!==blk.t){
+          P({name:cur.threatBy.n,team:{id:cur.threatBy.t}}).sh++;
+          blk.bl++;cur.saves.push(blk.n);
+        }
+        cur.pend=[];
       }
-      if(!th&&cur.threat){
-        cur.pend.forEach(s=>{s.bl++;cur.saves.push(s.n)});
-        cur.pend=[];cur.threat=0;cur.threatBy=null;
+      if(!cur.threat&&th){
+        cur.threat=th;
+        cur.threatBy=(cur.last[0]&&cur.last[0].t!==th)?cur.last[0]:null;
+        cur.pend=[];
+      }else if(!th){
+        cur.threat=0;cur.threatBy=null;cur.pend=[];
+        cur.shots.forEach(s=>s.sh++);cur.shots=[];
       }
     }
     const HB=window.HaxballJS||window.nodeHaxball,api=await(typeof HB==='function'?HB():HB);
     r=api.Replay.read(bytes);
-    r.onPlayerBallKick=id=>touch(id,true);
-    r.onPlayerInput=()=>{};r.onPositionsReset=()=>{};r.onTick=tick;
+    r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};r.onPositionsReset=()=>{if(cur){cur.last=[];cur.threat=0;cur.pend=[];cur.shots=[]}};r.onTick=tick;
     let stepCnt=0;
     while(r.step()){
       clock+=16.6667;
@@ -2679,44 +2695,30 @@ async function parse(bytes){
 $('f').onchange=async e=>{
   if(!db||!god)return;
   $('st').textContent='⏳ Okunuyor...';
-  let add=0,sk=0,nxt=Object.values(matches).reduce((mx,m)=>Math.max(mx,Number(m.no)||0),0);
-  try{
-    for(const f of e.target.files){
-      const rawBytes=new Uint8Array(await f.arrayBuffer());
-      const ms=await parse(rawBytes);
-      let recDocId='';
-      const existingRec=Object.values(recMeta).find(r=>String(r.file||'').trim()===f.name);
-      if(existingRec){
-        recDocId=existingRec.id;
-      }else{
-        try{
-          const comp=window.pako?window.pako.deflate(rawBytes):rawBytes;
-          const b64=u8ToB64(comp);
-          if(b64.length<900000){
-            const ref=await db.collection('rec_files').add({file:f.name,date:new Date(f.lastModified).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),b64,ts:Date.now()});
-            recDocId=ref.id;
-          }
-        }catch(re){}
-      }
-      for(let i=0;i<ms.length;i++){
-        const id=(f.name+'_'+i).replace(/[/.#$[\]]/g,'_');
-        if(matches[id]){sk++;continue}
-        nxt++;
-        await db.collection('matches').doc(id).set({
-          ...ms[i],
-          no:nxt,
-          file:f.name,
-          recId:recDocId,
-          date:new Date(f.lastModified).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})
-        });
-        add++;
-      }
+  let no=Object.values(matches).reduce((m,x)=>Math.max(m,Number(x.no)||0),0);
+  const bt=db.batch();let add=0,savedRecs=0;
+  for(const f of e.target.files){
+    const rawBytes=new Uint8Array(await f.arrayBuffer());
+    const ms=await parse(rawBytes);
+    let recId='';
+    if(ms.length&&window.pako){
+      try{
+        const comp=window.pako.deflate(rawBytes,{level:9});
+        if(comp.length<680000){
+          const ref=db.collection('rec_files').doc();
+          recId=ref.id;
+          bt.set(ref,{file:f.name,date:new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'}),ts:Date.now(),b64:u8ToB64(comp)});
+          savedRecs++;
+        }
+      }catch(err){console.warn('Rec sıkıştırma uyarısı:',err)}
     }
-    $('st').textContent='✅ '+add+' yeni maç eklendi'+(sk?', '+sk+' zaten vardı.':'.');
-  }catch(err){
-    $('st').textContent='';
-    alert('Okuma hatası: '+err.message);
+    for(const m of ms){
+      no++;add++;
+      bt.set(db.collection('matches').doc(),{...m,no,file:f.name,recId,date:new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})});
+    }
   }
+  if(add)await bt.commit();
+  $('st').textContent='✅ '+add+' maç eklendi'+(savedRecs?' ('+savedRecs+' rec oynatıcıya kaydedildi)':'');
   e.target.value='';
 };
 </script></body></html>
