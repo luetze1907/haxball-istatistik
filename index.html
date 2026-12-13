@@ -53,6 +53,50 @@ input{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(-
 .pitch{width:100%;max-width:460px;height:auto;border-radius:8px;border:2px solid #2d5a3c;background:#3a7d4c;display:block;margin-top:8px}
 .heatbar{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:6px 0}
 .hb-def{background:#2563eb}.hb-mid{background:#d97706}.hb-att{background:#c93b3b}
+body {
+  background-color: #070b0e !important;
+  background-image: 
+    radial-gradient(ellipse at 50% -15%, rgba(34, 197, 94, 0.22) 0%, rgba(16, 185, 129, 0.06) 45%, transparent 75%),
+    radial-gradient(circle at 85% 90%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 24px 24px !important;
+  background-attachment: fixed !important;
+}
+
+/* Cam Efekti (Glassmorphism) Kartlar */
+.card, .box, table, #login > div {
+  background: rgba(15, 22, 28, 0.78) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(52, 211, 153, 0.16) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Tablo Satırları ve Podyum Parlaması */
+tbody tr {
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+tbody tr:hover {
+  background: rgba(34, 197, 94, 0.09) !important;
+}
+#tab-all tbody tr:nth-child(1) {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), transparent 70%) !important;
+}
+#tab-all tbody tr:nth-child(2) {
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.11), transparent 70%) !important;
+}
+#tab-all tbody tr:nth-child(3) {
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.11), transparent 70%) !important;
+}
+#tab-all tbody tr:nth-child(1) td:first-child::before { content: "🥇 "; }
+#tab-all tbody tr:nth-child(2) td:first-child::before { content: "🥈 "; }
+#tab-all tbody tr:nth-child(3) td:first-child::before { content: "🥉 "; }
+
+/* Aktif Sekme Butonu */
+.tab.active, button.active {
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.35) !important;
+  border-color: #22c55e !important;
+} 
 </style></head><body><main>
 <div id="login">
   <div class="c">
@@ -120,9 +164,11 @@ const ADMIN_EMAIL = "admin@haxball.com";
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-check-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
+
 
 <script>
 const $=id=>document.getElementById(id);
@@ -1052,6 +1098,7 @@ const aiAyar=()=>{ai=god&&getKey()?gemini:null};
 $('ksave').onclick=()=>{try{localStorage.setItem('gemini',$('key').value.trim())}catch(e){}$('key').value='';aiAyar();draw();$('st').textContent=ai?'Anahtar saklandı.':'Anahtar silindi.'};
 try{
  firebase.initializeApp(firebaseConfig);
+ firebase.appCheck().activate('6Le_TkYuAAAAAMOoqHaYyJLSmU82-IoIQON3N-66', true);
  db=firebase.firestore();
  auth=firebase.auth();
  auth.onAuthStateChanged(u=>{god=!!u&&u.email===ADMIN_EMAIL;ed=null;aiAyar();$('up').hidden=!god;if(god)$('login').hidden=true;draw()});
