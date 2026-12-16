@@ -1190,13 +1190,22 @@ async function backfillMatchStats(){
 
 /* --- HAXBALL REPLAY ÇÖZÜCÜ YARDIMCISI --- */
 async function getHaxballApi(){
-  const HB=window.HaxballJS||window.nodeHaxball||window.NodeHaxball;
-  if(!HB)throw new Error('Haxball çözümleyici kütüphanesi yüklenemedi. Sayfayı yenileyip tekrar dene.');
-  if(typeof HB==='function')return await HB();
-  if(typeof HB.default==='function')return await HB.default();
-  if(HB.Replay)return HB;
-  if(HB.default&&HB.default.Replay)return HB.default;
-  throw new Error('Haxball Replay API başlatılamadı.');
+  if(window._hbApi)return window._hbApi;
+  const cdns=[
+    'https://esm.sh/haxball.js@1.0.2',
+    'https://cdn.jsdelivr.net/npm/haxball.js@1.0.2/+esm',
+    'https://esm.sh/node-haxball@2.3.1'
+  ];
+  let lastErr=null;
+  for(const url of cdns){
+    try{
+      const mod=await import(url);
+      const fn=mod.default||mod.HaxballJS||mod;
+      const api=typeof fn==='function'?await fn():fn;
+      if(api&&api.Replay){window._hbApi=api;return api;}
+    }catch(e){lastErr=e;}
+  }
+  throw new Error('Replay motoru yüklenemedi ('+(lastErr?.message||'Ağ hatası')+'). Reklam engelleyiciyi kapatıp sayfayı yenile.');
 }
 
 /* --- 2D REPLAY OYNATICI (REC İZLE) --- */
