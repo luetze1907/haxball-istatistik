@@ -3291,6 +3291,80 @@ async function parseRec(bytes,progress){
   },progress);
   return out;
 }
+  <!-- DÜZELTME 2 -->
+<script>
+/* --- DÜZELTME 2: Firestore iç içe dizi hatası + maçları sekme yapma --- */
+// Firestore iç içe dizileri (dizi içinde dizi) kabul etmez; ısı haritası noktalarını nesne olarak kaydediyoruz
+const _parseRecEski=parseRec;
+parseRec=async function(bytes,progress){
+  const out=await _parseRecEski(bytes,progress);
+  for(const m of out)for(const p of m.players)if(Array.isArray(p.hx))p.hx=p.hx.map(z=>Array.isArray(z)?{x:z[0],y:z[1],c:z[2]}:z);
+  return out;
+};
+// okurken tekrar eski forma çevir (ısı haritası bu formu bekliyor)
+const _normPlayersEski=normPlayers;
+normPlayers=function(m){
+  return _normPlayersEski(m).map(p=>(Array.isArray(p.hx)&&p.hx.length&&!Array.isArray(p.hx[0]))?{...p,hx:p.hx.map(o=>[o.x,o.y,o.c])}:p);
+};
+
+// her maç, seri içinde açılıp kapanan bir sekme olsun
+const openMatches={};
+const _renderMatchCardEski=renderMatchCard;
+renderMatchCard=function(m,n){
+  if(editMid===m.id)return _renderMatchCardEski(m,n);
+  const open=!!openMatches[m.id],aw=awards(m);
+  const win=(m.red||0)>(m.blue||0)?'var(--dng)':(m.blue||0)>(m.red||0)?'var(--blue)':'var(--mut)';
+  return '<div style="margin:8px 0">'
+    +'<div data-tmatch="'+esc(m.id)+'" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--card2);border:1px solid var(--line);border-left:4px solid '+win+';border-radius:9px;user-select:none">'
+    +'<div><span class="mnum">'+n+'. Maç</span><b>🔴 '+(m.red||0)+' - '+(m.blue||0)+' 🔵</b> <small>'+esc(m.date||'')+' · '+(m.dk||0)+' dk</small></div>'
+    +'<div>'+(aw.mvp?'<small>⭐ MVP: <b>'+esc(aw.mvp.n)+'</b> ('+aw.mvp.pt+')</small> ':'')+'<b style="color:var(--acc)">'+(open?'▲':'▼')+'</b></div>'
+    +'</div>'
+    +(open?_renderMatchCardEski(m,n):'')
+    +'</div>';
+};
+document.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]');if(go)openMatches[go.dataset.go]=true; // "Maça Git" maçı da açsın
+},true);
+document.addEventListener('click',e=>{
+  const h=e.target.closest('[data-tmatch]');if(!h)return;
+  const id=h.dataset.tmatch;openMatches[id]=!openMatches[id];draw();
+});
+
+// yükleme: kayıt gerçekten başarılı olursa "kaydedildi" yazsın
+$('f').onchange=async e=>{
+  if(!db||!god){alert('Yönetici girişi yapmalısın!');return}
+  const st=$('st');let tot=0,fail=0,errMsg='';
+  for(const f of e.target.files){
+    try{
+      st.textContent='⏳ '+f.name+' analiz ediliyor...';
+      const u8=new Uint8Array(await f.arrayBuffer());
+      const ms=await parseRec(u8,pc=>{st.textContent='⏳ '+f.name+' okunuyor… %'+pc});
+      if(!ms.length){errMsg='Dosyadan tamamlanmış maç çıkarılamadı.';continue}
+      const dateStr=new Date(f.lastModified).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'});
+      let savedRecId='';
+      if(window.pako){
+        const comp=window.pako.deflate(u8);
+        if(comp.length<700000){
+          const rRef=await db.collection('rec_files').add({file:f.name,date:dateStr,ts:Date.now(),b64:u8ToB64(comp)});
+          savedRecId=rRef.id;
+        }
+      }
+      const base=Object.keys(matches).length;
+      for(const m of ms){
+        try{
+          await db.collection('matches').add({no:base+tot+1,date:dateStr,file:f.name,recId:savedRecId,...m});
+          tot++;
+        }catch(err){fail++;errMsg='Kayıt hatası: '+(err.message||err)}
+      }
+    }catch(err){console.error('Rec hatası:',err);errMsg=err.message||String(err)}
+  }
+  st.textContent=tot>0
+    ?('✅ '+tot+' maç buluta kaydedildi!'+(fail?(' ⚠️ '+fail+' maç kaydedilemedi: '+errMsg):''))
+    :('⚠️ Yükleme başarısız'+(errMsg?': '+errMsg:'.'));
+  e.target.value='';
+};
+</script>
+
 
 </script>
 
