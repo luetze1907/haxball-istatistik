@@ -2914,7 +2914,7 @@ initCap();draw();
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://unpkg.com/node-haxball@2.3.1/dist/node-haxball.min.js"></script>
+
 <script>
 const firebaseConfig={apiKey:"AIzaSyA2B1Gkw2DFVPcyiWb44Nhe0joWz3ZZI7w",authDomain:"haxball-a8797.firebaseapp.com",projectId:"haxball-a8797",storageBucket:"haxball-a8797.firebasestorage.app",messagingSenderId:"1049202228624",appId:"1:1049202228624:web:7c3057f4d92168761a8715",measurementId:"G-LMMT4Q254L"};
 firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();
@@ -3119,5 +3119,10 @@ $('f').onchange=async e=>{
     :('⚠️ Yükleme başarısız'+(errMsg?': '+errMsg:'.'));
   e.target.value='';
 };
+</script>
+<!-- HAXBALL DÜZELTMESİ ... -->
+<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
+<script>
+   ... yapıştırdığın kodlar ...
 </script>
 </body></html>
