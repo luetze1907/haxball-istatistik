@@ -1192,9 +1192,9 @@ async function backfillMatchStats(){
 async function getHaxballApi(){
   if(window._hbApi)return window._hbApi;
   const cdns=[
-    'https://esm.sh/haxball.js@1.0.2',
-    'https://cdn.jsdelivr.net/npm/haxball.js@1.0.2/+esm',
-    'https://esm.sh/node-haxball@2.3.1'
+    'https://esm.sh/haxball.js@1.0.2?target=es2022&bundle',
+    'https://esm.sh/haxball.js@1.0.1?target=es2022&bundle',
+    'https://ga.jspm.io/npm:haxball.js@1.0.2/dist/index.js'
   ];
   let lastErr=null;
   for(const url of cdns){
@@ -1205,7 +1205,7 @@ async function getHaxballApi(){
       if(api&&api.Replay){window._hbApi=api;return api;}
     }catch(e){lastErr=e;}
   }
-  throw new Error('Replay motoru yüklenemedi ('+(lastErr?.message||'Ağ hatası')+'). Reklam engelleyiciyi kapatıp sayfayı yenile.');
+  throw new Error('Replay motoru hatası: '+(lastErr?.message||'Bilinmiyor'));
 }
 
 /* --- 2D REPLAY OYNATICI (REC İZLE) --- */
