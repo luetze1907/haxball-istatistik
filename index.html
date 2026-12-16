@@ -3120,7 +3120,7 @@ $('f').onchange=async e=>{
   e.target.value='';
 };
 </script>
-  <!-- HAXBALL DÜZELTMESİ: bu iki satırı + aşağıdaki <script> bloğunu index.html'e ekle -->
+  <!-- ==== HAXBALL DÜZELTMELERİ (tek parça) ==== -->
 <script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
 <script>
 /* --- HAXBALL REPLAY OKUYUCU (node-haxball, sahte saatle hızlı okuma) --- */
@@ -3291,7 +3291,8 @@ async function parseRec(bytes,progress){
   },progress);
   return out;
 }
-  <!-- DÜZELTME 2 -->
+
+</script>
 <script>
 /* --- DÜZELTME 2: Firestore iç içe dizi hatası + maçları sekme yapma --- */
 // Firestore iç içe dizileri (dizi içinde dizi) kabul etmez; ısı haritası noktalarını nesne olarak kaydediyoruz
@@ -3363,7 +3364,9 @@ $('f').onchange=async e=>{
     :('⚠️ Yükleme başarısız'+(errMsg?': '+errMsg:'.'));
   e.target.value='';
 };
+
+// yüklü olduğunu göster
+(function(){const st=document.getElementById('st');if(st)st.textContent='✔ Yeni rec okuyucu yüklü (v2). Rec dosyalarını seç.'})();
 </script>
 
-
-</body></html>
+  </body></html>
