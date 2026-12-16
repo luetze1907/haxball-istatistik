@@ -1191,21 +1191,271 @@ async function backfillMatchStats(){
 /* --- HAXBALL REPLAY ÇÖZÜCÜ YARDIMCISI --- */
 async function getHaxballApi(){
   if(window._hbApi)return window._hbApi;
-  const cdns=[
-    'https://esm.sh/haxball.js@1.0.2?target=es2022&bundle',
-    'https://esm.sh/haxball.js@1.0.1?target=es2022&bundle',
-    'https://ga.jspm.io/npm:haxball.js@1.0.2/dist/index.js'
-  ];
-  let lastErr=null;
-  for(const url of cdns){
-    try{
-      const mod=await import(url);
-      const fn=mod.default||mod.HaxballJS||mod;
-      const api=typeof fn==='function'?await fn():fn;
-      if(api&&api.Replay){window._hbApi=api;return api;}
-    }catch(e){lastErr=e;}
+
+  class BinReader{
+    constructor(u8){this.u8=u8;this.dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);this.o=0}
+    u8v(){return this.u8[this.o++]}
+    u16(){const v=this.dv.getUint16(this.o);this.o+=2;return v}
+    u32(){const v=this.dv.getUint32(this.o);this.o+=4;return v}
+    i32(){const v=this.dv.getInt32(this.o);this.o+=4;return v}
+    f64(){const v=this.dv.getFloat64(this.o);this.o+=8;return v}
+    varint(){let r=0,s=0,b;do{b=this.u8v();r|=(b&0x7f)<<s;s+=7}while(b&0x80);return r>>>0}
+    str(){const n=this.varint();if(!n)return'';const s=new TextDecoder().decode(this.u8.subarray(this.o,this.o+n-1));this.o+=n-1;return s}
+    bytes(n){const b=this.u8.subarray(this.o,this.o+n);this.o+=n;return b}
   }
-  throw new Error('Replay motoru hatası: '+(lastErr?.message||'Bilinmiyor'));
+
+  const BUILTIN_STADIUMS={
+    Classic:{w:420,h:200,gx:370,gy:64},
+    Easy:{w:420,h:200,gx:370,gy:80},
+    Small:{w:420,h:200,gx:320,gy:55},
+    Big:{w:600,h:270,gx:550,gy:80},
+    Rounded:{w:420,h:200,gx:370,gy:64},
+    Hockey:{w:420,h:204,gx:398,gy:68},
+    BigEasy:{w:600,h:270,gx:550,gy:95},
+    BigRounded:{w:600,h:270,gx:550,gy:80},
+    Huge:{w:750,h:350,gx:700,gy:100}
+  };
+
+  function parseHbr2(rawBytes){
+    const hdr=new BinReader(rawBytes);
+    const magic=String.fromCharCode(hdr.u8v(),hdr.u8v(),hdr.u8v(),hdr.u8v());
+    if(magic!=='HBR2')throw new Error('Geçersiz .hbr2 dosyası.');
+    const ver=hdr.u32();
+    const duration=hdr.u32();
+    const comp=rawBytes.subarray(hdr.o);
+    if(!window.pako)throw new Error('Pako sıkıştırma kütüphanesi bulunamadı.');
+    const body=window.pako.inflate(comp);
+    const r=new BinReader(body);
+
+    // Oda ve başlangıç durumu
+    const roomName=r.str();
+    const teamsLocked=r.u8v();
+    const scoreLimit=r.u8v();
+    const timeLimit=r.u8v();
+    const kickRateLimitBurst=r.u16();
+    const kickRateLimit=r.u8v();
+    const kickTimeout=r.u8v();
+    const stadIdx=r.u8v();
+    let stad={w:420,h:200,gx:370,gy:64,goals:[{p0:{x:-370,y:-64},p1:{x:-370,y:64}},{p0:{x:370,y:-64},p1:{x:370,y:64}}],vertexes:[]};
+    if(stadIdx===255){
+      const sJson=r.str();
+      try{
+        const obj=(window.JSON5||JSON).parse(sJson);
+        const w=obj.width||420,h=obj.height||200;
+        const gs=(obj.goals||[]).map(g=>({p0:{x:g.p0[0],y:g.p0[1]},p1:{x:g.p1[0],y:g.p1[1]}}));
+        const gx=gs[0]?Math.abs(gs[0].p0.x):(w-50);
+        const gy=gs[0]?Math.abs(gs[0].p0.y):64;
+        const vx=(obj.vertexes||[]).map(v=>({x:v.x,y:v.y}));
+        stad={w,h,gx,gy,goals:gs.length?gs:stad.goals,vertexes:vx};
+      }catch(e){}
+    }else{
+      const names=Object.keys(BUILTIN_STADIUMS);
+      const b=BUILTIN_STADIUMS[names[stadIdx]]||BUILTIN_STADIUMS.Classic;
+      stad={w:b.w,h:b.h,gx:b.gx,gy:b.gy,goals:[{p0:{x:-b.gx,y:-b.gy},p1:{x:-b.gx,y:b.gy}},{p0:{x:b.gx,y:-b.gy},p1:{x:b.gx,y:b.gy}}],vertexes:[]};
+    }
+
+    const inGame=r.u8v();
+    let redScore=0,blueScore=0,timeElapsed=0,kickoffTeam=1,gameStateFlag=0;
+    let ball={pos:{x:0,y:0},speed:{x:0,y:0},radius:10};
+    let discs=[ball];
+
+    if(inGame){
+      const discCount=r.varint();
+      discs=[];
+      for(let i=0;i<discCount;i++){
+        const x=r.f64(),y=r.f64(),vx=r.f64(),vy=r.f64(),rad=r.f64();
+        r.f64();r.f64();r.u32();r.u32();r.u32();
+        discs.push({pos:{x,y},speed:{x:vx,y:vy},radius:rad});
+      }
+      ball=discs[0]||ball;
+      redScore=r.i32();blueScore=r.i32();
+      timeElapsed=r.f64();
+      kickoffTeam=r.u8v();
+      gameStateFlag=r.u8v();
+    }
+
+    const playerCount=r.varint();
+    const playersMap=new Map();
+    for(let i=0;i<playerCount;i++){
+      const pid=r.varint();
+      const name=r.str();
+      const admin=r.u8v();
+      const teamId=r.u8v();
+      const avatar=r.str();
+      const input=r.u32();
+      const kicking=r.u8v();
+      const discIdx=r.i32();
+      const country=r.str();
+      const pObj={
+        id:pid,name,admin:!!admin,team:{id:teamId},avatar,input,kicking:!!kicking,
+        disc:discIdx>=0&&discs[discIdx]?discs[discIdx]:(teamId>0?{pos:{x:teamId===1?-120:120,y:0},speed:{x:0,y:0},radius:15}:null)
+      };
+      playersMap.set(pid,pObj);
+    }
+    // Takım renkleri (2 takım)
+    for(let t=0;t<2;t++){r.f64();r.u32();const cc=r.u8v();for(let c=0;c<cc;c++)r.u32()}
+
+    // Olay akışını kare kare simüle eden hafif fizik + olay okuyucu
+    let frame=0,lastKickFrame=-99,goalCooldown=0;
+    const apiObj={
+      onPlayerBallKick:null,
+      onPlayerInput:null,
+      onPositionsReset:null,
+      onTick:null,
+      state:{
+        stadium:stad,
+        get players(){return Array.from(playersMap.values())}
+      },
+      get gameState(){
+        return{
+          redScore,blueScore,timeElapsed,scoreLimit,timeLimit,
+          physicsState:{discs}
+        };
+      },
+      step(){
+        if(r.o>=body.length)return false;
+        const delta=r.varint();
+        frame+=delta;
+        // Aradaki boş kareleri fizikle ilerlet
+        const steps=Math.min(delta,600);
+        for(let s=0;s<steps;s++){
+          timeElapsed+=1/60;
+          ball.pos.x+=ball.speed.x;
+          ball.pos.y+=ball.speed.y;
+          ball.speed.x*=0.99;
+          ball.speed.y*=0.99;
+          if(Math.abs(ball.pos.y)>stad.h-ball.radius){
+            ball.pos.y=Math.sign(ball.pos.y)*(stad.h-ball.radius);
+            ball.speed.y*=-0.8;
+          }
+          if(Math.abs(ball.pos.x)>stad.w-ball.radius&&Math.abs(ball.pos.y)>stad.gy){
+            ball.pos.x=Math.sign(ball.pos.x)*(stad.w-ball.radius);
+            ball.speed.x*=-0.8;
+          }
+          for(const p of playersMap.values()){
+            if(!p.disc||p.team.id===0)continue;
+            const ix=(p.input&8?1:0)-(p.input&4?1:0);
+            const iy=(p.input&2?1:0)-(p.input&1?1:0);
+            p.disc.speed.x=(p.disc.speed.x+ix*0.1)*0.96;
+            p.disc.speed.y=(p.disc.speed.y+iy*0.1)*0.96;
+            p.disc.pos.x=Math.max(-stad.w,Math.min(stad.w,p.disc.pos.x+p.disc.speed.x));
+            p.disc.pos.y=Math.max(-stad.h,Math.min(stad.h,p.disc.pos.y+p.disc.speed.y));
+            const dx=ball.pos.x-p.disc.pos.x,dy=ball.pos.y-p.disc.pos.y,d=Math.hypot(dx,dy);
+            const minD=p.disc.radius+ball.radius;
+            if(d>0&&d<minD){
+              const nx=dx/d,ny=dy/d;
+              ball.pos.x=p.disc.pos.x+nx*minD;
+              ball.pos.y=p.disc.pos.y+ny*minD;
+              const kickPow=(p.input&16)?5.2:1.4;
+              ball.speed.x=p.disc.speed.x+nx*kickPow;
+              ball.speed.y=p.disc.speed.y+ny*kickPow;
+              if((p.input&16)&&frame-lastKickFrame>6){
+                lastKickFrame=frame;
+                if(apiObj.onPlayerBallKick)apiObj.onPlayerBallKick(p);
+              }
+            }
+          }
+          // Gol kontrolü
+          if(goalCooldown>0)goalCooldown--;
+          else if(Math.abs(ball.pos.y)<stad.gy&&Math.abs(ball.pos.x)>stad.gx+ball.radius){
+            if(ball.pos.x>0)redScore++;else blueScore++;
+            goalCooldown=180;
+            ball.pos.x=0;ball.pos.y=0;ball.speed.x=0;ball.speed.y=0;
+            for(const p of playersMap.values()){
+              if(p.disc&&p.team.id>0){p.disc.pos.x=p.team.id===1?-120:120;p.disc.pos.y=0;p.disc.speed.x=0;p.disc.speed.y=0}
+            }
+            if(apiObj.onPositionsReset)apiObj.onPositionsReset();
+          }
+          if(apiObj.onTick)apiObj.onTick();
+        }
+
+        if(r.o>=body.length)return false;
+        const evType=r.u8v();
+        const senderId=r.varint();
+        const sender=playersMap.get(senderId);
+
+        if(evType===0){
+          // Input değişimi
+          const inp=r.u32();
+          if(sender){
+            const wasKick=!!(sender.input&16);
+            sender.input=inp;
+            if(apiObj.onPlayerInput)apiObj.onPlayerInput(sender,inp);
+            if(!wasKick&&(inp&16)&&sender.disc&&Math.hypot(ball.pos.x-sender.disc.pos.x,ball.pos.y-sender.disc.pos.y)<sender.disc.radius+ball.radius+6){
+              lastKickFrame=frame;
+              if(apiObj.onPlayerBallKick)apiObj.onPlayerBallKick(sender);
+            }
+          }
+        }else if(evType===1){
+          // Chat mesajı
+          r.str();
+        }else if(evType===2){
+          // Oyuncu katıldı
+          const pid=r.varint(),name=r.str(),admin=r.u8v(),country=r.str();
+          playersMap.set(pid,{id:pid,name,admin:!!admin,team:{id:0},avatar:'',input:0,kicking:false,disc:null});
+        }else if(evType===3){
+          // Oyuncu ayrıldı
+          const pid=r.varint();r.str();r.u8v();
+          playersMap.delete(pid);
+        }else if(evType===4){
+          // Maç başladı
+          redScore=0;blueScore=0;timeElapsed=0;
+          ball.pos.x=0;ball.pos.y=0;ball.speed.x=0;ball.speed.y=0;
+          for(const p of playersMap.values()){
+            if(p.team.id>0)p.disc={pos:{x:p.team.id===1?-120:120,y:0},speed:{x:0,y:0},radius:15};
+          }
+          if(apiObj.onPositionsReset)apiObj.onPositionsReset();
+        }else if(evType===5){
+          // Maç durduruldu
+          for(const p of playersMap.values())p.disc=null;
+        }else if(evType===6){
+          // Takım değişikliği
+          const pid=r.varint(),tid=r.u8v();
+          const pl=playersMap.get(pid);
+          if(pl){
+            pl.team={id:tid};
+            pl.disc=tid>0?{pos:{x:tid===1?-120:120,y:0},speed:{x:0,y:0},radius:15}:null;
+          }
+        }else if(evType===7){
+          // Oyun ayarları (scoreLimit / timeLimit)
+          const prop=r.u8v(),val=r.i32();
+          if(prop===0)scoreLimit=val;else if(prop===1)timeLimit=val*60;
+        }else if(evType===8){
+          // Harita değişti
+          const sJson=r.str();
+          try{
+            const obj=(window.JSON5||JSON).parse(sJson);
+            const w=obj.width||420,h=obj.height||200;
+            const gs=(obj.goals||[]).map(g=>({p0:{x:g.p0[0],y:g.p0[1]},p1:{x:g.p1[0],y:g.p1[1]}}));
+            stad={w,h,gx:gs[0]?Math.abs(gs[0].p0.x):(w-50),gy:gs[0]?Math.abs(gs[0].p0.y):64,goals:gs.length?gs:stad.goals,vertexes:[]};
+          }catch(e){}
+        }else if(evType===9){
+          // Pause / Unpause
+          r.u8v();
+        }else if(evType===10){
+          // Avatar
+          r.str();
+        }else if(evType===11){
+          // Admin yetkisi
+          const pid=r.varint(),adm=r.u8v();
+          const pl=playersMap.get(pid);if(pl)pl.admin=!!adm;
+        }else if(evType===12){
+          // Takım rengi
+          r.u8v();r.f64();r.u32();const cc=r.u8v();for(let c=0;c<cc;c++)r.u32();
+        }else if(evType===13){
+          // Kick rate limit
+          r.u8v();r.u8v();r.u8v();
+        }else{
+          return false;
+        }
+        return r.o<body.length;
+      }
+    };
+    return apiObj;
+  }
+
+  window._hbApi={Replay:{read:parseHbr2}};
+  return window._hbApi;
 }
 
 /* --- 2D REPLAY OYNATICI (REC İZLE) --- */
