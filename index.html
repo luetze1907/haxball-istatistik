@@ -3369,4 +3369,21 @@ $('f').onchange=async e=>{
 (function(){const st=document.getElementById('st');if(st)st.textContent='✔ Yeni rec okuyucu yüklü (v2). Rec dosyalarını seç.'})();
 </script>
 
-  </body></html>
+  <!-- DÜZELTME 3 -->
+<script>
+/* --- DÜZELTME 3: sahte (çok kısa 0-0) maçları ele + yönetici satırdan maç silebilsin --- */
+const _parseRecV2=parseRec;
+parseRec=async function(bytes,progress){
+  const out=await _parseRecV2(bytes,progress);
+  // 0-0 biten ve 5 dakikadan kısa maçlar deneme/maç dışı sayılır; 1 dakikadan kısa hiçbir maç sayılmaz
+  return out.filter(m=>!((m.red||0)+(m.blue||0)===0&&(m.dk||0)<5)&&(m.dk||0)>=1);
+};
+const _renderMatchCardV2=renderMatchCard;
+renderMatchCard=function(m,n){
+  const h=_renderMatchCardV2(m,n);
+  if(!god||editMid===m.id)return h;
+  const btn='<button type="button" class="dng" data-del="'+esc(m.id)+'" style="padding:1px 9px;margin-right:8px;font-size:12px">🗑️ Sil</button>';
+  return h.replace('<b style="color:var(--acc)">',btn+'<b style="color:var(--acc)">');
+};
+</script>
+</body></html>
