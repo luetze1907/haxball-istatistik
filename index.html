@@ -26,6 +26,8 @@ small{color:var(--mut)}
 .lstat{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:8px;text-align:center}
 .lstat b{display:block;font-size:16px;color:var(--gold)}
 .lquote{background:var(--card2);border-left:3px solid var(--acc);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--mut);margin-bottom:10px;text-align:left}
+.lg-board{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;align-items:center}
+.lg-pill{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:2px 8px;color:var(--fg)}
 .ticker-wrap{background:linear-gradient(90deg,#16201a,#1f2c24,#16201a);border:1px solid var(--gold);border-radius:10px;margin:10px 0;display:flex;align-items:center;overflow:hidden;box-shadow:0 4px 16px rgba(251,191,36,.12)}
 .ticker-tag{background:var(--gold);color:#101512;font-weight:900;font-size:12px;padding:8px 12px;letter-spacing:.6px;white-space:nowrap;z-index:2;display:flex;align-items:center;gap:5px}
 .ticker-track{flex:1;overflow:hidden;white-space:nowrap;position:relative;padding:7px 0}
@@ -129,6 +131,11 @@ small{color:var(--mut)}
         <button type="button" id="lgResetBtn" style="padding:4px 8px;font-size:12px">🔄 Sıfırla</button>
       </div>
     </div>
+    <div class="lg-board">
+      <input type="text" id="lgNick" placeholder="Rekor için nick..." maxlength="20" style="padding:3px 7px;font-size:12px;width:130px">
+      <span style="color:var(--gold);font-weight:800">🏆 Top 5:</span>
+      <span id="lgBoardList"><small>Yükleniyor...</small></span>
+    </div>
   </div>
 </div></div>
 
@@ -211,16 +218,19 @@ const COLS=[
 ];
 const EFIELDS=['g','a','sv','bl','cs','cl','sh','ps','bp','tk','tl','to','k','og'];
 const MVP_BONUS=0.5;
-let db=null,auth=null,uid='',matches={},notes=[],futDb={},siteAnnounce='',tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,ans={l:0,n:0},visitLogged=false;
+let db=null,auth=null,uid='',matches={},notes=[],futDb={},shootRecords=[],siteAnnounce='',tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,ans={l:0,n:0},visitLogged=false;
 let futMode='ai',futPick='',futSaved={},futHoverStar=0,futCustom={name:'Luetze',pos:'ORT',ovr:88,tier:'toty',sut:88,pas:90,kos:82,def:80,gk:62,fiz:86,stars:4.5,trait:''};
 
 const clampStat=v=>Math.max(45,Math.min(99,Math.round(v)));
 function computeOvr(c){
   const sut=+c.sut||50,pas=+c.pas||50,kos=+c.kos||50,def=+c.def||50,gk=+c.gk||50,fiz=+c.fiz||50;
-  if(c.pos==='KL')return clampStat(gk*0.42+def*0.20+pas*0.14+fiz*0.14+kos*0.05+sut*0.05);
-  if(c.pos==='FV')return clampStat(sut*0.34+kos*0.24+pas*0.16+fiz*0.14+def*0.07+gk*0.05);
-  if(c.pos==='DEF')return clampStat(def*0.34+fiz*0.22+pas*0.18+kos*0.14+gk*0.07+sut*0.05);
-  return clampStat(pas*0.28+kos*0.24+sut*0.18+def*0.14+fiz*0.12+gk*0.04);
+  const becBonus=((+c.stars||3)-3)*1.5;
+  let base;
+  if(c.pos==='KL')base=gk*0.52+def*0.20+pas*0.14+fiz*0.14;
+  else if(c.pos==='FV')base=sut*0.42+kos*0.24+pas*0.18+fiz*0.16;
+  else if(c.pos==='DEF')base=def*0.42+fiz*0.24+pas*0.18+kos*0.16;
+  else base=pas*0.34+kos*0.24+sut*0.20+def*0.12+fiz*0.10;
+  return clampStat(base+becBonus);
 }
 function tierFromOvr(o){return o>=90?'toty':(o>=84?'icon':(o>=76?'gold':(o>=66?'silver':'bronze')))}
 function autoTrait(c){
@@ -280,20 +290,21 @@ function starPickerHtml(val){
 }
 function calcFutStats(u){
   const m=Math.max(1,u.m||1);
-  const sut=clampStat(52+(u.g/m)*16+(u.sh/m)*3.2+(u.cl||0)*3);
-  const pas=clampStat(50+(u.a/m)*15+(u.pp||0)*0.32+(u.ps/m)*0.35);
-  const kos=clampStat(45+(u.to/m)*0.12+(u.k/m)*0.30+(u.ps/m)*0.15);
-  const def=clampStat(50+(u.bl/m)*8.5+(u.tk/m)*2.1-(u.tl/m)*0.6);
-  const gk=clampStat(48+(u.sv/m)*9.5+(u.cs||0)*4);
-  const fiz=clampStat(52+(u.avg||5)*4.2+(u.w/m)*16+(u.mvp||0)*2);
+  const sut=clampStat(60+(u.g/m)*16+(u.sh/m)*3.2+(u.cl||0)*3);
+  const pas=clampStat(58+(u.a/m)*15+(u.pp||0)*0.34+(u.ps/m)*0.35);
+  const kos=clampStat(56+(u.to/m)*0.12+(u.k/m)*0.30+(u.ps/m)*0.15);
+  const def=clampStat(52+(u.bl/m)*2.8+(u.tk/m)*0.65-(u.tl/m)*0.45);
+  const gk=clampStat(56+(u.sv/m)*9.5+(u.cs||0)*4);
+  const fiz=clampStat(60+(u.avg||5)*4.2+(u.w/m)*16+(u.mvp||0)*2);
   let pos='ORT';
   if(gk>=sut&&gk>=def&&gk>=pas&&u.sv>0)pos='KL';
   else if(def>=sut&&def>=pas)pos='DEF';
   else if(sut>=pas&&sut>=def)pos='FV';
-  const obj={key:u.key,name:u.n,pos,sut,pas,kos,def,gk,fiz,m:u.m,avg:u.avg};
+  const obj={key:u.key,name:u.n,pos,sut,pas,kos,def,gk,fiz,m:u.m,avg:u.avg,stars:3};
+  const rawOvr=computeOvr(obj);
+  obj.stars=Math.max(1,Math.min(5,Math.round(((rawOvr-45)/54*4+1)*2)/2));
   obj.ovr=computeOvr(obj);
   obj.tier=tierFromOvr(obj.ovr);
-  obj.stars=Math.max(1,Math.min(5,Math.round(((obj.ovr-45)/54*4+1)*2)/2));
   obj.trait=autoTrait(obj);
   return obj;
 }
@@ -311,10 +322,13 @@ async function logSiteVisit(roleType){if(!db||visitLogged)return;visitLogged=tru
 const LQUOTES=['💡 "Pas atmayan forvet, kalesini boş bırakan kaleciden daha tehlikelidir."','🔥 "Halı sahada en iyi oyuncu çok koşan değil, topu en az kaybedendir."','🧤 "İyi kaleci maç kazandırır, kötü geri pas kaleciyi emekli eder."','⚡ "Son 30 saniyede atılan gol iki gol sayılır."','🎯 "Direkten dönen top şanssızlık değil, nişan alma hatasıdır."'];
 if($('lQuoteBox'))$('lQuoteBox').innerHTML='<i>'+LQUOTES[Math.floor(Math.random()*LQUOTES.length)]+'</i>';
 if($('lDateTag'))$('lDateTag').textContent=new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'long'});
+if($('lgNick')){$('lgNick').value=localStorage.getItem('hx_lg_nick')||'';$('lgNick').addEventListener('input',e=>localStorage.setItem('hx_lg_nick',e.target.value.trim()))}
+function renderShootBoard(){const el=$('lgBoardList');if(!el)return;el.innerHTML=shootRecords.length?shootRecords.slice(0,5).map((r,i)=>'<span class="lg-pill">'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' <b>'+esc(r.name)+'</b>: '+r.score+'</span>').join(' '):'<small>Henüz rekor yok.</small>'}
+async function saveShootRecord(score){if(!db||score<1||score>999)return;const raw=(($('lgNick')&&$('lgNick').value)||localStorage.getItem('hx_lg_nick')||'').trim();if(raw.length<2||raw.length>20)return;const id=raw.toLowerCase().replace(/[^a-z0-9ğüşıöç_-]/gi,'_');try{const ref=db.collection('shoot_records').doc(id),snap=await ref.get();if(!snap.exists||(snap.data().score||0)<score){await ref.set({name:raw,score,ts:Date.now()})}}catch(e){}}
 
 let lg={mode:'gk',px:110,py:145,gx:518,gy:145,gdir:1,bx:136,by:145,vx:0,vy:0,shot:false,ty:145,tdir:1,goals:0,saves:0,streak:0,best:Number(localStorage.getItem('hx_lg_best')||0),flashTxt:'',flashColor:'#4cc27c',flashTimer:0,netShake:0,gkFlash:0,trail:[],particles:[],keys:{}};
 if($('lgBest'))$('lgBest').textContent=lg.best;
-document.addEventListener('keydown',e=>{if(!$('login')||$('login').hidden)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();lg.keys[e.code]=true;if(e.code==='Space'&&!lg.shot)shootLoginBall()});
+document.addEventListener('keydown',e=>{if(!$('login')||$('login').hidden)return;if(document.activeElement&&document.activeElement.tagName==='INPUT')return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();lg.keys[e.code]=true;if(e.code==='Space'&&!lg.shot)shootLoginBall()});
 document.addEventListener('keyup',e=>{lg.keys[e.code]=false});
 function spawnLgParticles(x,y,col,cnt){for(let i=0;i<cnt;i++){const a=Math.random()*Math.PI*2,sp=1.5+Math.random()*4.5;lg.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:28+Math.random()*14,max:42,col,r:2+Math.random()*3})}}
 function shootLoginBall(){if(lg.shot)return;lg.shot=true;const aimY=lg.mode==='gk'?(lg.py+(lg.py<145?35:-35)):lg.ty,ang=Math.atan2((aimY-lg.py)*0.32,420),spd=11.2;lg.vx=Math.cos(ang)*spd;lg.vy=Math.sin(ang)*spd+(Math.random()-0.5)*1.2}
@@ -336,9 +350,9 @@ function loopLoginGame(){
       if(Math.hypot(lg.bx-(W-P),lg.by-postTop)<11||Math.hypot(lg.bx-(W-P),lg.by-postBot)<11){lg.vx*=-0.75;lg.vy+=(Math.random()-0.5)*3;spawnLgParticles(lg.bx,lg.by,'#fff',10);showLgFlash('💥 DİREKTEN DÖNDÜ!','#fbbf24')}
       else if(lg.mode==='gk'){
         if(Math.hypot(lg.bx-lg.gx,lg.by-lg.gy)<26){lg.saves++;lg.streak=0;lg.gkFlash=14;spawnLgParticles(lg.bx,lg.by,'#60a5fa',14);showLgFlash('🧤 DEV KURTARIŞ!','#60a5fa');resetLoginBall()}
-        else if(lg.bx>W-P-2){if(lg.by>postTop&&lg.by<postBot){lg.goals++;lg.streak++;lg.netShake=14;if(lg.streak>lg.best){lg.best=lg.streak;localStorage.setItem('hx_lg_best',lg.best)}spawnLgParticles(lg.bx,lg.by,'#fbbf24',22);showLgFlash('⚽ GOOOOL! ('+lg.streak+' SERİ)','#4cc27c')}else{lg.streak=0;showLgFlash('❌ AUT!','#e05252')}resetLoginBall()}
+        else if(lg.bx>W-P-2){if(lg.by>postTop&&lg.by<postBot){lg.goals++;lg.streak++;lg.netShake=14;if(lg.streak>lg.best){lg.best=lg.streak;localStorage.setItem('hx_lg_best',lg.best);saveShootRecord(lg.best)}spawnLgParticles(lg.bx,lg.by,'#fbbf24',22);showLgFlash('⚽ GOOOOL! ('+lg.streak+' SERİ)','#4cc27c')}else{lg.streak=0;showLgFlash('❌ AUT!','#e05252')}resetLoginBall()}
       }else{
-        if(Math.hypot(lg.bx-(W-P-18),lg.by-lg.ty)<25){lg.goals++;lg.streak++;if(lg.streak>lg.best){lg.best=lg.streak;localStorage.setItem('hx_lg_best',lg.best)}spawnLgParticles(W-P-18,lg.ty,'#fbbf24',22);showLgFlash('🎯 TAM 90! +1','#fbbf24');resetLoginBall()}
+        if(Math.hypot(lg.bx-(W-P-18),lg.by-lg.ty)<25){lg.goals++;lg.streak++;if(lg.streak>lg.best){lg.best=lg.streak;localStorage.setItem('hx_lg_best',lg.best);saveShootRecord(lg.best)}spawnLgParticles(W-P-18,lg.ty,'#fbbf24',22);showLgFlash('🎯 TAM 90! +1','#fbbf24');resetLoginBall()}
         else if(lg.bx>W-P){lg.streak=0;showLgFlash('❌ KAÇTI!','#e05252');resetLoginBall()}
       }
       if($('lgGoals'))$('lgGoals').textContent=lg.goals;if($('lgSaves'))$('lgSaves').textContent=lg.saves;if($('lgStreak'))$('lgStreak').textContent=lg.streak;if($('lgBest'))$('lgBest').textContent=lg.best;
@@ -444,7 +458,7 @@ function draw(){
   }
   else if(tab===14){
     const aiCards=ag.map(u=>getEffectiveCard(u)).sort((a,b)=>b.ovr-a.ovr);
-    const guide='<div class="fut-guide"><h4 style="margin:0 0 8px;color:var(--gold)">ℹ️ Kısaltma & Hesap Rehberi</h4><div><b>OVR:</b> Mevkiye göre ağırlıklı genel reyting (özellikler değiştikçe otomatik güncellenir).</div><div><b>ŞUT:</b> Maç başı gol, şut ve son dakika (clutch) golleri.</div><div><b>PAS:</b> Maç başı asist, isabetli pas ve pas yüzdesi (%).</div><div><b>KÖŞ:</b> Dengelenmiş temas (to) ve vuruş (k) yoğunluğu.</div><div><b>DEF:</b> Önleme (bl) ve top kazanma (tk) artırır; top kaybı (tl) düşürür.</div><div><b>GK:</b> Maç başı kurtarış (sv) ve gol yemeden biten maç (CS).</div><div><b>FİZ:</b> Reyting ortalaması, galibiyet oranı ve MVP sayısı.</div><div><b>BEC:</b> Beceri hareketi (1.0 – 5.0 yıldız, buçuklu dahil).</div><div><b>Özellik (Rozet):</b> Kalkanın altındaki yazı mevkiye ve en yüksek özelliğe göre otomatik seçilir.</div><small style="display:block;margin-top:8px">Renkler: 90+ <b style="color:#60a5fa">TOTY</b> · 84+ <b>İkon</b> · 76+ <b style="color:var(--gold)">Altın</b> · 66+ Gümüş · Altı Bronz</small></div>';
+    const guide='<div class="fut-guide"><h4 style="margin:0 0 8px;color:var(--gold)">ℹ️ Kısaltma & Hesap Rehberi</h4><div><b>OVR:</b> Mevkiye göre ağırlıklı genel reyting (özellikler ve BEC değiştikçe otomatik güncellenir).</div><div><b>ŞUT:</b> Maç başı gol, şut ve son dakika (clutch) golleri.</div><div><b>PAS:</b> Maç başı asist, isabetli pas ve pas yüzdesi (%).</div><div><b>KÖŞ:</b> Dengelenmiş temas (to) ve vuruş (k) yoğunluğu.</div><div><b>DEF:</b> Önleme (bl) ve top kazanma (tk) artırır; top kaybı (tl) düşürür.</div><div><b>GK:</b> Maç başı kurtarış (sv) ve gol yemeden biten maç (CS).</div><div><b>FİZ:</b> Reyting ortalaması, galibiyet oranı ve MVP sayısı.</div><div><b>BEC:</b> Beceri hareketi (1.0 – 5.0 yıldız). 3.0 nötr, her +1.0 yıldız +1.5 OVR etki eder.</div><div><b>Özellik (Rozet):</b> Kalkanın altındaki yazı mevkiye ve en yüksek özelliğe göre otomatik seçilir.</div><small style="display:block;margin-top:8px">Renkler: 90+ <b style="color:#60a5fa">TOTY</b> · 84+ <b>İkon</b> · 76+ <b style="color:var(--gold)">Altın</b> · 66+ Gümüş · Altı Bronz</small></div>';
     let left='';
     if(futMode==='ai'){
       left=aiCards.length?'<div class="fut-grid">'+aiCards.map(c=>futCardHtml(c,god)).join('')+'</div>':'<small>Kart oluşturmak için henüz maç verisi yok.</small>';
@@ -478,7 +492,8 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='bFutDbSave'&&god&&db){
     const k=futPick||String(futCustom.name||'').trim().toLowerCase();
     if(!k){alert('Önce bir oyuncu seç veya isim yaz!');return}
-    const payload={name:futCustom.name,pos:futCustom.pos,ovr:computeOvr(futCustom),tier:futCustom.tier||tierFromOvr(computeOvr(futCustom)),sut:+futCustom.sut||50,pas:+futCustom.pas||50,kos:+futCustom.kos||50,def:+futCustom.def||50,gk:+futCustom.gk||50,fiz:+futCustom.fiz||50,stars:+futCustom.stars||3,trait:String(futCustom.trait||'').trim(),ts:Date.now()};
+    const ovrVal=computeOvr(futCustom);
+    const payload={name:futCustom.name,pos:futCustom.pos,ovr:ovrVal,tier:futCustom.tier||tierFromOvr(ovrVal),sut:+futCustom.sut||50,pas:+futCustom.pas||50,kos:+futCustom.kos||50,def:+futCustom.def||50,gk:+futCustom.gk||50,fiz:+futCustom.fiz||50,stars:+futCustom.stars||3,trait:String(futCustom.trait||'').trim(),ts:Date.now()};
     try{await db.collection('fut_cards').doc(k).set(payload);delete futSaved[k];alert('✅ '+payload.name+' kartı veritabanına kalıcı olarak kaydedildi!');futMode='ai';draw()}catch(err){alert('Kaydetme hatası: '+err.message)}
     return;
   }
@@ -489,7 +504,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   const si=e.target.closest('#fcStarBox [data-si]');
-  if(si){const r=si.getBoundingClientRect(),half=(e.clientX-r.left)<(r.width/2)?0.5:0;futCustom.stars=Math.max(1,Math.min(5,+si.dataset.si-half));futHoverStar=0;if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);if($('fcStarBox'))$('fcStarBox').outerHTML=starPickerHtml(futCustom.stars);return}
+  if(si){const r=si.getBoundingClientRect(),half=(e.clientX-r.left)<(r.width/2)?0.5:0;futCustom.stars=Math.max(1,Math.min(5,+si.dataset.si-half));futHoverStar=0;refreshCustomCard();if($('fcStarBox'))$('fcStarBox').outerHTML=starPickerHtml(futCustom.stars);return}
   const b=e.target.closest('button,[data-prof],[data-s],[data-ms],[data-del],[data-dn],[data-pool],[data-rcap]');if(!b)return;
   if(b.id==='bFutAi'){futMode='ai';draw();return}
   if(b.id==='bFutCustom'){futMode='custom';draw();return}
@@ -551,6 +566,7 @@ try{
   auth.signInAnonymously().then(u=>{uid=u.user.uid}).catch(()=>{});
   db.collection('matches').onSnapshot(s=>{matches={};s.forEach(d=>matches[d.id]={id:d.id,...d.data()});draw()},e=>{if($('dbErr'))$('dbErr').textContent='DB: '+e.message});
   db.collection('fut_cards').onSnapshot(s=>{futDb={};s.forEach(d=>futDb[d.id]={id:d.id,...d.data()});if(tab===14)draw()});
+  db.collection('shoot_records').orderBy('score','desc').limit(5).onSnapshot(s=>{shootRecords=[];s.forEach(d=>shootRecords.push(d.data()));renderShootBoard()});
   db.collection('notes').orderBy('ts','desc').onSnapshot(s=>{notes=[];s.forEach(d=>notes.push({id:d.id,...d.data()}));drawSide()});
   db.collection('meta').doc('announce').onSnapshot(d=>{siteAnnounce=d.exists?(d.data().text||''):'';drawSide()});
 }catch(e){
