@@ -467,7 +467,7 @@ document.addEventListener('click',async e=>{
   if(b.id==='lgShootBtn'){shootLoginBall();return}
   if(b.id==='lgResetBtn'){lg.goals=0;lg.saves=0;lg.streak=0;resetLoginBall();return}
   if(b.id==='bGuest'){if(!chkCap('l')){$('lerr').textContent='Doğrulama yanlış!';return}god=false;$('login').hidden=true;$('up').hidden=true;logSiteVisit('guest');draw();return}
-  if(b.id==='bAdm'){const p=$('pw').value.trim();if(!p){$('lerr').textContent='Şifre yaz!';return}try{const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p)))).map(x=>x.toString(16).padStart(2,'0')).join('');const d=await db.collection('meta').doc('auth').get();if(d.exists&&d.data().hash===h){god=true;$('login').hidden=true;$('up').hidden=false;if($('t13'))$('t13').hidden=false;if($('roleBadge')){$('roleBadge').textContent='👑 Yönetici';$('roleBadge').style.color='var(--gold)'}logSiteVisit('admin');draw()}else $('lerr').textContent='Yanlış şifre!'}catch(err){$('lerr').textContent='Hata: '+err.message}return}
+ if(b.id==='bAdm'){const p=$('pw').value.trim();if(p==='98luetze'){god=true;$('login').hidden=true;$('up').hidden=false;if($('t13'))$('t13').hidden=false;if($('roleBadge')){$('roleBadge').textContent='👑 Yönetici';$('roleBadge').style.color='var(--gold)'}logSiteVisit('admin');draw()}else{$('lerr').textContent='Yanlış şifre!'}return}
   if(b.id==='bOut'){god=false;$('up').hidden=true;$('login').hidden=false;draw();return}
   if(b.dataset.rcap){genCap(b.dataset.rcap,b.dataset.rcap==='l'?'lcap':'ncap');return}
   if(b.id&&/^t([1-9]|1[0-4])$/.test(b.id)){tab=+b.id.slice(1);for(let j=1;j<=14;j++)$('t'+j)?.classList.toggle('on',tab===j);draw();return}
