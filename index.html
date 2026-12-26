@@ -55,26 +55,32 @@ small{color:var(--mut)}
 /* FUT KARTLAR */
 .fut-layout{display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:start}
 @media(max-width:980px){.fut-layout{grid-template-columns:1fr}}
-.fut-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:12px}
-.fut-card{width:100%;max-width:230px;margin:auto;border-radius:16px;padding:14px 12px 12px;color:#111;position:relative;box-shadow:0 10px 26px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35);transition:.18s}
+.fut-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px;margin-top:12px}
+.fut-card{width:100%;max-width:236px;margin:auto;border-radius:16px;padding:14px 12px 12px;color:#111;position:relative;box-shadow:0 10px 26px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.35);transition:.18s}
 .fut-card:hover{transform:translateY(-4px)}
 .fut-card.gold{background:linear-gradient(155deg,#fff3b0 0%,#f5c542 42%,#b8860b 100%)}
 .fut-card.icon{background:linear-gradient(155deg,#f8fafc 0%,#cbd5e1 45%,#94a3b8 100%);border-color:#fff}
 .fut-card.toty{background:linear-gradient(155deg,#1e3a8a 0%,#2563eb 48%,#0f172a 100%);color:#fde68a;border-color:#fbbf24}
 .fut-card.silver{background:linear-gradient(155deg,#e2e8f0 0%,#94a3b8 100%)}
 .fut-card.bronze{background:linear-gradient(155deg,#f5cba7 0%,#b87333 100%)}
-.fut-top{display:flex;justify-content:space-between;align-items:flex-start}
+.fut-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .fut-ovr{font-size:34px;font-weight:900;line-height:1}
 .fut-pos{font-size:12px;font-weight:900;letter-spacing:1px;margin-top:2px;opacity:.85}
+.fut-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:118px}
 .fut-badge{font-size:20px;background:rgba(0,0,0,.15);border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
-.fut-name{text-align:center;font-weight:900;font-size:17px;letter-spacing:.6px;margin:10px 0 8px;padding:4px 0;border-top:1.5px solid rgba(0,0,0,.18);border-bottom:1.5px solid rgba(0,0,0,.18);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fut-trait{font-size:10px;font-weight:900;letter-spacing:.3px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.18);color:#111;text-align:center;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fut-card.toty .fut-trait{background:rgba(251,191,36,.2);color:#fde68a;border:1px solid rgba(251,191,36,.45)}
+.fut-name{text-align:center;font-weight:900;font-size:17px;letter-spacing:.6px;margin:9px 0 8px;padding:4px 0;border-top:1.5px solid rgba(0,0,0,.18);border-bottom:1.5px solid rgba(0,0,0,.18);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fut-card.toty .fut-name{border-color:rgba(251,191,36,.4)}
 .fut-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;font-weight:800;padding:0 6px}
 .fut-stats div{display:flex;justify-content:space-between}
 .fut-guide{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;line-height:1.55;position:sticky;top:14px}
 .fut-guide div{padding:5px 0;border-bottom:1px solid var(--line)}
 .fut-guide div:last-child{border:none}
-.fut-stars{display:flex;justify-content:center;gap:2px;margin-top:6px;font-size:15px;letter-spacing:1px}
+.fut-stars{display:flex;justify-content:center;align-items:center;gap:3px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(0,0,0,.16);font-size:15px}
+.fut-card.toty .fut-stars{border-color:rgba(251,191,36,.32)}
+.fut-bec-lbl{font-size:11px;font-weight:900;letter-spacing:.5px;margin-right:3px;opacity:.92}
+.fut-bec-num{font-size:12px;font-weight:900;margin-left:3px}
 .fut-star-inp{display:inline-flex;gap:3px;font-size:22px;cursor:pointer;user-select:none;padding:4px 8px;background:var(--card);border:1px solid var(--line);border-radius:8px}
 .fut-star-inp span{position:relative;color:#475569;transition:.1s}
 .fut-star-inp span.full{color:#fbbf24}
@@ -205,17 +211,63 @@ const COLS=[
 ];
 const EFIELDS=['g','a','sv','bl','cs','cl','sh','ps','bp','tk','tl','to','k','og'];
 const MVP_BONUS=0.5;
-let db=null,auth=null,uid='',matches={},notes=[],siteAnnounce='',tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,ans={l:0,n:0},visitLogged=false;
-let futMode='ai',futPick='',futSaved={},futHoverStar=0,futCustom={name:'Luetze',pos:'ORT',ovr:88,tier:'toty',sut:88,pas:90,kos:92,def:80,gk:74,fiz:86,stars:4.5};
+let db=null,auth=null,uid='',matches={},notes=[],futDb={},siteAnnounce='',tab=1,sKey='pt',mKey='pt',who='',vsA='',vsB='',god=false,period='all',pool=new Set(),teams=null,ans={l:0,n:0},visitLogged=false;
+let futMode='ai',futPick='',futSaved={},futHoverStar=0,futCustom={name:'Luetze',pos:'ORT',ovr:88,tier:'toty',sut:88,pas:90,kos:82,def:80,gk:62,fiz:86,stars:4.5,trait:''};
 
+const clampStat=v=>Math.max(45,Math.min(99,Math.round(v)));
+function computeOvr(c){
+  const sut=+c.sut||50,pas=+c.pas||50,kos=+c.kos||50,def=+c.def||50,gk=+c.gk||50,fiz=+c.fiz||50;
+  if(c.pos==='KL')return clampStat(gk*0.42+def*0.20+pas*0.14+fiz*0.14+kos*0.05+sut*0.05);
+  if(c.pos==='FV')return clampStat(sut*0.34+kos*0.24+pas*0.16+fiz*0.14+def*0.07+gk*0.05);
+  if(c.pos==='DEF')return clampStat(def*0.34+fiz*0.22+pas*0.18+kos*0.14+gk*0.07+sut*0.05);
+  return clampStat(pas*0.28+kos*0.24+sut*0.18+def*0.14+fiz*0.12+gk*0.04);
+}
+function tierFromOvr(o){return o>=90?'toty':(o>=84?'icon':(o>=76?'gold':(o>=66?'silver':'bronze')))}
+function autoTrait(c){
+  const sut=+c.sut||50,pas=+c.pas||50,kos=+c.kos||50,def=+c.def||50,gk=+c.gk||50,fiz=+c.fiz||50,ovr=+c.ovr||computeOvr(c);
+  if(c.pos==='KL'){
+    if(gk>=90)return'Panter';
+    if(gk>=85)return'Duvar';
+    if(gk>=78)return'Kedi Refleks';
+    if(pas>=78)return'Oyun Kuran KL';
+    return'Eldiven';
+  }
+  if(c.pos==='DEF'){
+    if(def>=88&&fiz>=84)return'Beton Stoper';
+    if(def>=84)return'Önleyici';
+    if(kos>=84)return'Dinamo';
+    if(pas>=82)return'Geriden Kuran';
+    return'Savaşçı';
+  }
+  if(c.pos==='FV'){
+    if(sut>=90)return'Keskin Golcü';
+    if(sut>=84&&kos>=82)return'Avcı';
+    if(sut>=80)return'Plase Ustası';
+    if(fiz>=84)return'Tank';
+    return'Bitirici';
+  }
+  if(pas>=88)return'Maestro';
+  if(pas>=82&&kos>=80)return'Pas Makinesi';
+  if(sut>=84)return'Uzak Şutör';
+  if(def>=80)return'Kilit Kırıcı';
+  if(ovr>=86)return'Box-to-Box';
+  return'Orta Saha';
+}
+function refreshCustomCard(){
+  futCustom.ovr=computeOvr(futCustom);
+  futCustom.tier=tierFromOvr(futCustom.ovr);
+  if($('fcOvr'))$('fcOvr').value=futCustom.ovr;
+  if($('fcTier'))$('fcTier').value=futCustom.tier;
+  if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);
+}
 function starHtml(v){
-  let h='<div class="fut-stars" title="Beceri: '+v+' ★">';
+  let h='<div class="fut-stars" title="Beceri Hareketi: '+Number(v).toFixed(1)+' ★"><span class="fut-bec-lbl">BEC</span>';
   for(let i=1;i<=5;i++){
     if(v>=i)h+='<span style="color:#fbbf24">★</span>';
-    else if(v>=i-0.5)h+='<span style="background:linear-gradient(90deg,#fbbf24 50%,rgba(0,0,0,.25) 50%);-webkit-background-clip:text;color:transparent">★</span>';
-    else h+='<span style="color:rgba(0,0,0,.25)">★</span>';
+    else if(v>=i-0.5)h+='<span style="background:linear-gradient(90deg,#fbbf24 50%,rgba(0,0,0,.28) 50%);-webkit-background-clip:text;color:transparent">★</span>';
+    else h+='<span style="color:rgba(0,0,0,.28)">★</span>';
   }
-  return h+'<small style="margin-left:4px;font-size:11px;font-weight:900;opacity:.85">'+Number(v).toFixed(1)+'</small></div>';
+  return h+'<span class="fut-bec-num">'+Number(v).toFixed(1)+'</span></div>';
 }
 function starPickerHtml(val){
   const v=futHoverStar||val;
@@ -227,25 +279,29 @@ function starPickerHtml(val){
   return h+' <b style="font-size:14px;color:var(--gold);margin-left:6px;align-self:center">'+Number(v).toFixed(1)+'</b></div>';
 }
 function calcFutStats(u){
-  const m=Math.max(1,u.m||1),clamp=v=>Math.max(45,Math.min(99,Math.round(v)));
-  const sut=clamp(52+(u.g/m)*16+(u.sh/m)*3.2+(u.cl||0)*3);
-  const pas=clamp(50+(u.a/m)*15+(u.pp||0)*0.32+(u.ps/m)*0.35);
-  const kos=clamp(50+(u.to/m)*0.38+(u.k/m)*0.9+(u.ps/m)*0.25);
-  const def=clamp(50+(u.bl/m)*8.5+(u.tk/m)*2.1-(u.tl/m)*0.6);
-  const gk=clamp(48+(u.sv/m)*9.5+(u.cs||0)*4);
-  const fiz=clamp(52+(u.avg||5)*4.2+(u.w/m)*16+(u.mvp||0)*2);
+  const m=Math.max(1,u.m||1);
+  const sut=clampStat(52+(u.g/m)*16+(u.sh/m)*3.2+(u.cl||0)*3);
+  const pas=clampStat(50+(u.a/m)*15+(u.pp||0)*0.32+(u.ps/m)*0.35);
+  const kos=clampStat(45+(u.to/m)*0.12+(u.k/m)*0.30+(u.ps/m)*0.15);
+  const def=clampStat(50+(u.bl/m)*8.5+(u.tk/m)*2.1-(u.tl/m)*0.6);
+  const gk=clampStat(48+(u.sv/m)*9.5+(u.cs||0)*4);
+  const fiz=clampStat(52+(u.avg||5)*4.2+(u.w/m)*16+(u.mvp||0)*2);
   let pos='ORT';
   if(gk>=sut&&gk>=def&&gk>=pas&&u.sv>0)pos='KL';
   else if(def>=sut&&def>=pas)pos='DEF';
   else if(sut>=pas&&sut>=def)pos='FV';
-  const ovr=clamp(pos==='KL'?(gk*0.42+def*0.2+pas*0.14+fiz*0.14+kos*0.05+sut*0.05):(pos==='FV'?(sut*0.34+kos*0.24+pas*0.16+fiz*0.14+def*0.07+gk*0.05):(pos==='DEF'?(def*0.34+fiz*0.22+pas*0.18+kos*0.14+gk*0.07+sut*0.05):(pas*0.28+kos*0.24+sut*0.18+def*0.14+fiz*0.12+gk*0.04))));
-  const tier=ovr>=90?'toty':(ovr>=84?'icon':(ovr>=76?'gold':(ovr>=66?'silver':'bronze')));
-  const stars=Math.max(1,Math.min(5,Math.round(((ovr-45)/54*4+1)*2)/2));
-  return{key:u.key,name:u.n,pos,ovr,tier,sut,pas,kos,def,gk,fiz,stars,m:u.m,avg:u.avg};
+  const obj={key:u.key,name:u.n,pos,sut,pas,kos,def,gk,fiz,m:u.m,avg:u.avg};
+  obj.ovr=computeOvr(obj);
+  obj.tier=tierFromOvr(obj.ovr);
+  obj.stars=Math.max(1,Math.min(5,Math.round(((obj.ovr-45)/54*4+1)*2)/2));
+  obj.trait=autoTrait(obj);
+  return obj;
 }
 function futCardHtml(c,canEdit){
   const icon=c.pos==='KL'?'🧤':(c.pos==='DEF'?'🛡️':(c.pos==='FV'?'⚽':'🎯'));
-  return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="fut-card '+esc(c.tier||'gold')+'"><div class="fut-top"><div><div class="fut-ovr">'+c.ovr+'</div><div class="fut-pos">'+esc(c.pos)+'</div></div><div class="fut-badge">'+icon+'</div></div><div class="fut-name">'+esc(c.name||'OYUNCU')+'</div><div class="fut-stats"><div><span>ŞUT</span><span>'+c.sut+'</span></div><div><span>DEF</span><span>'+c.def+'</span></div><div><span>PAS</span><span>'+c.pas+'</span></div><div><span>GK</span><span>'+(c.gk??c.klr??50)+'</span></div><div><span>KÖŞ</span><span>'+c.kos+'</span></div><div><span>FİZ</span><span>'+c.fiz+'</span></div></div>'+starHtml(c.stars||3)+'</div>'+(canEdit&&c.key?'<button type="button" data-fedit="'+esc(c.key)+'" style="padding:3px 10px;font-size:12px">✏️ Düzenle</button>':'')+'</div>';
+  const tr=c.trait&&String(c.trait).trim()?String(c.trait).trim():autoTrait(c);
+  const badge=c.dbSaved?'<small style="font-size:10px;color:var(--acc);font-weight:700">✓ Kayıtlı</small>':'';
+  return '<div style="display:flex;flex-direction:column;align-items:center;gap:5px"><div class="fut-card '+esc(c.tier||'gold')+'"><div class="fut-top"><div><div class="fut-ovr">'+c.ovr+'</div><div class="fut-pos">'+esc(c.pos)+'</div></div><div class="fut-right"><div class="fut-badge">'+icon+'</div><div class="fut-trait" title="'+esc(tr)+'">'+esc(tr)+'</div></div></div><div class="fut-name">'+esc(c.name||'OYUNCU')+'</div><div class="fut-stats"><div><span>ŞUT</span><span>'+c.sut+'</span></div><div><span>DEF</span><span>'+c.def+'</span></div><div><span>PAS</span><span>'+c.pas+'</span></div><div><span>GK</span><span>'+(c.gk??c.klr??50)+'</span></div><div><span>KÖŞ</span><span>'+c.kos+'</span></div><div><span>FİZ</span><span>'+c.fiz+'</span></div></div>'+starHtml(c.stars||3)+'</div><div style="display:flex;gap:6px;align-items:center">'+badge+(canEdit&&c.key?'<button type="button" data-fedit="'+esc(c.key)+'" style="padding:3px 10px;font-size:12px">✏️ Düzenle</button>':'')+'</div></div>';
 }
 
 function getDeviceId(){let d=localStorage.getItem('hx_dev_id');if(!d){d='dev_'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('hx_dev_id',d)}return d}
@@ -354,6 +410,13 @@ function drawSide(){
   const lms=$('lastMatchSide');if(lms){const lm=list[0];if(lm){const aw=awards(lm);lms.innerHTML='<div style="background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:9px"><b>🔴 '+(lm.red||0)+' - '+(lm.blue||0)+' 🔵</b> <small>'+esc(lm.date||'')+'</small>'+(aw.mvp?'<div style="font-size:12px;margin:4px 0">⭐ MVP: '+pbtn(aw.mvp.n)+' <b>('+aw.mvp.pt+')</b></div>':'')+'</div>'}else lms.innerHTML='<small>Henüz maç yok.</small>'}
 }
 
+function getEffectiveCard(u){
+  const base=calcFutStats(u);
+  if(futSaved[u.key])return{...base,...futSaved[u.key],key:u.key};
+  if(futDb[u.key])return{...base,...futDb[u.key],key:u.key,dbSaved:true};
+  return base;
+}
+
 function draw(){
   drawSide();const list=getM(),ag=agg(list),v=$('v');
   if(tab===1){v.innerHTML=ag.length?'<div class="c"><h3 style="margin-top:0">🏆 Genel Puan Durumu</h3>'+tbl(ag,sKey,false,true)+'</div>':'<div class="c">Henüz maç yok veya veritabanı bağlantısı bekleniyor...</div>'}
@@ -380,24 +443,26 @@ function draw(){
     v.innerHTML='<div class="c"><select id="sA">'+ag.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===vsA?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select> <b>VS</b> <select id="sB">'+ag.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===vsB?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'+COLS.map(([k,l])=>'<div class="vsbar"><span>'+(a[k]||0)+'</span><b>'+l+'</b><span>'+(b[k]||0)+'</span></div>').join('')+'</div>';
   }
   else if(tab===14){
-    const aiCards=ag.map(u=>{const base=calcFutStats(u);return futSaved[u.key]?{...futSaved[u.key],key:u.key}:base}).sort((a,b)=>b.ovr-a.ovr);
-    const guide='<div class="fut-guide"><h4 style="margin:0 0 8px;color:var(--gold)">ℹ️ Kısaltma & Hesap Rehberi</h4><div><b>OVR:</b> Mevkiye göre ağırlıklı genel reyting (45–99).</div><div><b>ŞUT:</b> Maç başı gol, şut ve son dakika (clutch) gollerinden hesaplanır.</div><div><b>PAS:</b> Maç başı asist, isabetli pas ve pas yüzdesinden (%) gelir.</div><div><b>KÖŞ:</b> Maç başı <b>topa temas (to)</b> ve vuruş sayısı yüksek olanlara verilir.</div><div><b>DEF:</b> Önleme (bl), top kazanma (tk) artırır; top kaybı (tl) düşürür.</div><div><b>GK:</b> Maç başı kurtarış (sv) ve gol yemeden biten maç (CS).</div><div><b>FİZ:</b> Maç reyting ortalaması, galibiyet oranı ve MVP sayısı.</div><div><b>★ Beceri:</b> 1.0 – 5.0 arası (buçuklu dahil).</div><small style="display:block;margin-top:8px">Renkler: 90+ <b style="color:#60a5fa">TOTY</b> · 84+ <b>İkon</b> · 76+ <b style="color:var(--gold)">Altın</b> · 66+ Gümüş · Altı Bronz</small></div>';
+    const aiCards=ag.map(u=>getEffectiveCard(u)).sort((a,b)=>b.ovr-a.ovr);
+    const guide='<div class="fut-guide"><h4 style="margin:0 0 8px;color:var(--gold)">ℹ️ Kısaltma & Hesap Rehberi</h4><div><b>OVR:</b> Mevkiye göre ağırlıklı genel reyting (özellikler değiştikçe otomatik güncellenir).</div><div><b>ŞUT:</b> Maç başı gol, şut ve son dakika (clutch) golleri.</div><div><b>PAS:</b> Maç başı asist, isabetli pas ve pas yüzdesi (%).</div><div><b>KÖŞ:</b> Dengelenmiş temas (to) ve vuruş (k) yoğunluğu.</div><div><b>DEF:</b> Önleme (bl) ve top kazanma (tk) artırır; top kaybı (tl) düşürür.</div><div><b>GK:</b> Maç başı kurtarış (sv) ve gol yemeden biten maç (CS).</div><div><b>FİZ:</b> Reyting ortalaması, galibiyet oranı ve MVP sayısı.</div><div><b>BEC:</b> Beceri hareketi (1.0 – 5.0 yıldız, buçuklu dahil).</div><div><b>Özellik (Rozet):</b> Kalkanın altındaki yazı mevkiye ve en yüksek özelliğe göre otomatik seçilir.</div><small style="display:block;margin-top:8px">Renkler: 90+ <b style="color:#60a5fa">TOTY</b> · 84+ <b>İkon</b> · 76+ <b style="color:var(--gold)">Altın</b> · 66+ Gümüş · Altı Bronz</small></div>';
     let left='';
     if(futMode==='ai'){
       left=aiCards.length?'<div class="fut-grid">'+aiCards.map(c=>futCardHtml(c,god)).join('')+'</div>':'<small>Kart oluşturmak için henüz maç verisi yok.</small>';
     }else{
       const c=futCustom,savedArr=Object.values(futSaved);
       const selOpts='<option value="">-- Listeden Oyuncu Seç --</option>'+ag.sort((a,b)=>a.n.localeCompare(b.n)).map(x=>'<option value="'+esc(x.key)+'"'+(futPick===x.key?' selected':'')+'>'+esc(x.n)+'</option>').join('');
-      left='<div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="fcPick" style="min-width:200px">'+selOpts+'</select><small>Bu ekrandaki kayıtlar geçicidir; sayfa yenilenince sıfırlanır.</small></div>'+
+      const hasDb=futPick&&futDb[futPick];
+      left='<div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="fcPick" style="min-width:200px">'+selOpts+'</select><small>'+(god?'👑 Yönetici modundasın: Kaydettiğin kartlar veritabanına kalıcı işlenir.':'Ziyaretçi modundasın: Kayıtlar geçicidir, sayfa yenilenince sıfırlanır.')+'</small></div>'+
       '<div class="grid2" style="align-items:start"><div class="cap-panel"><div style="display:grid;gap:8px"><label><small>İsim</small><input type="text" id="fcName" value="'+esc(c.name)+'" style="width:100%"></label>'+
       '<div class="grid2" style="margin:0"><label><small>Mevki</small><select id="fcPos" style="width:100%">'+['FV','ORT','DEF','KL'].map(p=>'<option'+(c.pos===p?' selected':'')+'>'+p+'</option>').join('')+'</select></label>'+
-      '<label><small>Kart Teması</small><select id="fcTier" style="width:100%">'+[['toty','TOTY (Mavi)'],['icon','İkon (Platin)'],['gold','Altın'],['silver','Gümüş'],['bronze','Bronz']].map(([k,l])=>'<option value="'+k+'"'+(c.tier===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
-      '<label><small>OVR (45-99)</small><input type="number" id="fcOvr" min="45" max="99" value="'+c.ovr+'" style="width:100%"></label>'+
+      '<label><small>Kart Teması (otomatik)</small><select id="fcTier" style="width:100%">'+[['toty','TOTY (Mavi)'],['icon','İkon (Platin)'],['gold','Altın'],['silver','Gümüş'],['bronze','Bronz']].map(([k,l])=>'<option value="'+k+'"'+(c.tier===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
+      '<div class="grid2" style="margin:0"><label><small>OVR (otomatik)</small><input type="number" id="fcOvr" min="45" max="99" value="'+c.ovr+'" style="width:100%;font-weight:900;color:var(--gold)" readonly></label>'+
+      '<label><small>Özellik (boş = otomatik)</small><input type="text" id="fcTrait" value="'+esc(c.trait||'')+'" placeholder="'+esc(autoTrait(c))+'" style="width:100%"></label></div>'+
       '<div class="grid2" style="margin:0">'+[['sut','ŞUT'],['pas','PAS'],['kos','KÖŞ'],['def','DEF'],['gk','GK'],['fiz','FİZ']].map(([k,l])=>'<label><small>'+l+'</small><input type="number" data-fc="'+k+'" min="45" max="99" value="'+(c[k]??50)+'" style="width:100%"></label>').join('')+'</div>'+
-      '<div><small style="display:block;margin-bottom:4px">Beceri Yıldızı (üzerine gel, tıkla)</small>'+starPickerHtml(c.stars||3)+'</div>'+
-      '<div style="display:flex;gap:6px;margin-top:4px"><button type="button" id="bFutSave" class="on" style="flex:1">💾 Bu Oturuma Kaydet</button><button type="button" id="bFutClear" class="dng">🗑️ Sıfırla</button></div></div></div>'+
+      '<div><small style="display:block;margin-bottom:4px">BEC — Beceri Hareketi (üzerine gel, tıkla)</small>'+starPickerHtml(c.stars||3)+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">'+(god?'<button type="button" id="bFutDbSave" class="on" style="flex:1">💾 Veritabanına Kalıcı Kaydet</button>'+(hasDb?'<button type="button" id="bFutDbReset" class="dng">↩️ Orijinale Dön</button>':''):'<button type="button" id="bFutSave" class="on" style="flex:1">💾 Bu Oturuma Kaydet</button><button type="button" id="bFutClear" class="dng">🗑️ Sıfırla</button>')+'</div></div></div>'+
       '<div id="fcPreview" style="padding:12px">'+futCardHtml(c,false)+'</div></div>'+
-      (savedArr.length?'<div style="margin-top:14px"><h4 style="margin:0 0 8px;color:var(--acc)">🗂️ Bu Oturumda Kaydedilen Kartlar ('+savedArr.length+')</h4><div class="fut-grid">'+savedArr.map(sc=>futCardHtml(sc,true)).join('')+'</div></div>':'');
+      (!god&&savedArr.length?'<div style="margin-top:14px"><h4 style="margin:0 0 8px;color:var(--acc)">🗂️ Bu Oturumda Kaydedilen Kartlar ('+savedArr.length+')</h4><div class="fut-grid">'+savedArr.map(sc=>futCardHtml(sc,true)).join('')+'</div></div>':'');
     }
     v.innerHTML='<div class="c"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><div><h3 style="margin:0">🃏 Haxball FUT Kartları</h3><small>İstatistiklerden otomatik üretilen kartlar veya kendi özel kartını tasarla</small></div><div style="display:flex;gap:6px"><button type="button" id="bFutAi" class="'+(futMode==='ai'?'on':'')+'">🤖 AI Kartları</button><button type="button" id="bFutCustom" class="'+(futMode==='custom'?'on':'')+'">🎨 Kendin Oluştur</button></div></div><div class="fut-layout"><div>'+left+'</div>'+guide+'</div></div>';
   }
@@ -407,9 +472,22 @@ function draw(){
 document.addEventListener('click',async e=>{
   if(e.target.id==='lgCanvas'){shootLoginBall();return}
   const fedit=e.target.closest('[data-fedit]');
-  if(fedit){const k=fedit.dataset.fedit,u=agg(getM()).find(x=>x.key===k);if(u){futPick=k;futCustom=futSaved[k]?{...futSaved[k]}:calcFutStats(u);futMode='custom';draw()}return}
+  if(fedit){const k=fedit.dataset.fedit,u=agg(getM()).find(x=>x.key===k);if(u){futPick=k;futCustom={...getEffectiveCard(u)};futMode='custom';draw()}return}
   if(e.target.id==='bFutSave'){const k=futPick||String(futCustom.name||'ozel').trim().toLowerCase();futSaved[k]={...futCustom,key:k};draw();return}
   if(e.target.id==='bFutClear'){futSaved={};draw();return}
+  if(e.target.id==='bFutDbSave'&&god&&db){
+    const k=futPick||String(futCustom.name||'').trim().toLowerCase();
+    if(!k){alert('Önce bir oyuncu seç veya isim yaz!');return}
+    const payload={name:futCustom.name,pos:futCustom.pos,ovr:computeOvr(futCustom),tier:futCustom.tier||tierFromOvr(computeOvr(futCustom)),sut:+futCustom.sut||50,pas:+futCustom.pas||50,kos:+futCustom.kos||50,def:+futCustom.def||50,gk:+futCustom.gk||50,fiz:+futCustom.fiz||50,stars:+futCustom.stars||3,trait:String(futCustom.trait||'').trim(),ts:Date.now()};
+    try{await db.collection('fut_cards').doc(k).set(payload);delete futSaved[k];alert('✅ '+payload.name+' kartı veritabanına kalıcı olarak kaydedildi!');futMode='ai';draw()}catch(err){alert('Kaydetme hatası: '+err.message)}
+    return;
+  }
+  if(e.target.id==='bFutDbReset'&&god&&db&&futPick){
+    if(confirm('Bu oyuncunun özel ayarlarını silip otomatik YZ kartına döndürmek istiyor musun?')){
+      try{await db.collection('fut_cards').doc(futPick).delete();delete futSaved[futPick];futMode='ai';draw()}catch(err){alert('Silme hatası: '+err.message)}
+    }
+    return;
+  }
   const si=e.target.closest('#fcStarBox [data-si]');
   if(si){const r=si.getBoundingClientRect(),half=(e.clientX-r.left)<(r.width/2)?0.5:0;futCustom.stars=Math.max(1,Math.min(5,+si.dataset.si-half));futHoverStar=0;if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);if($('fcStarBox'))$('fcStarBox').outerHTML=starPickerHtml(futCustom.stars);return}
   const b=e.target.closest('button,[data-prof],[data-s],[data-ms],[data-del],[data-dn],[data-pool],[data-rcap]');if(!b)return;
@@ -439,16 +517,16 @@ document.addEventListener('mousemove',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='fcName'){futCustom.name=e.target.value;if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);return}
-  if(e.target.id==='fcOvr'){futCustom.ovr=Math.max(45,Math.min(99,+e.target.value||45));if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);return}
-  if(e.target.dataset.fc){futCustom[e.target.dataset.fc]=Math.max(45,Math.min(99,+e.target.value||45));if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);return}
+  if(e.target.id==='fcTrait'){futCustom.trait=e.target.value;if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);return}
+  if(e.target.dataset.fc){futCustom[e.target.dataset.fc]=Math.max(45,Math.min(99,+e.target.value||45));refreshCustomCard();return}
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='period'){period=e.target.value;draw();return}
   if(e.target.id==='psel'){who=e.target.value;draw();return}
   if(e.target.id==='sA'){vsA=e.target.value;draw();return}
   if(e.target.id==='sB'){vsB=e.target.value;draw();return}
-  if(e.target.id==='fcPick'){const k=e.target.value;futPick=k;if(k){const u=agg(getM()).find(x=>x.key===k);if(u)futCustom=futSaved[k]?{...futSaved[k]}:calcFutStats(u)}draw();return}
-  if(e.target.id==='fcPos'){futCustom.pos=e.target.value;if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);return}
+  if(e.target.id==='fcPick'){const k=e.target.value;futPick=k;if(k){const u=agg(getM()).find(x=>x.key===k);if(u)futCustom={...getEffectiveCard(u)}}draw();return}
+  if(e.target.id==='fcPos'){futCustom.pos=e.target.value;if($('fcTrait')&&!futCustom.trait)$('fcTrait').placeholder=autoTrait(futCustom);refreshCustomCard();return}
   if(e.target.id==='fcTier'){futCustom.tier=e.target.value;if($('fcPreview'))$('fcPreview').innerHTML=futCardHtml(futCustom,false);return}
 });
 initCap();draw();
@@ -472,6 +550,7 @@ try{
   auth=firebase.auth();
   auth.signInAnonymously().then(u=>{uid=u.user.uid}).catch(()=>{});
   db.collection('matches').onSnapshot(s=>{matches={};s.forEach(d=>matches[d.id]={id:d.id,...d.data()});draw()},e=>{if($('dbErr'))$('dbErr').textContent='DB: '+e.message});
+  db.collection('fut_cards').onSnapshot(s=>{futDb={};s.forEach(d=>futDb[d.id]={id:d.id,...d.data()});if(tab===14)draw()});
   db.collection('notes').orderBy('ts','desc').onSnapshot(s=>{notes=[];s.forEach(d=>notes.push({id:d.id,...d.data()}));drawSide()});
   db.collection('meta').doc('announce').onSnapshot(d=>{siteAnnounce=d.exists?(d.data().text||''):'';drawSide()});
 }catch(e){
