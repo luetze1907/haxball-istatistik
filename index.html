@@ -43,6 +43,11 @@ small{color:var(--mut)}
 .mcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:14px;margin:10px 0;overflow-x:auto}
 .mnum{background:var(--acc);color:#101512;font-weight:800;padding:3px 9px;border-radius:6px;margin-right:8px}
 .tlbl{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:5px;margin:6px 0 2px}.t1{background:rgba(224,82,82,.15);color:var(--dng)}.t2{background:rgba(96,165,250,.15);color:var(--blue)}
+.rec-acc{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden}
+.rec-hdr{width:100%;display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--card2);border:none;border-radius:0;text-align:left;font-weight:700;color:var(--fg)}
+.rec-hdr:hover{background:#25312a}
+.rec-hdr.open{border-bottom:1px solid var(--line);color:var(--acc)}
+.rec-body{padding:12px}
 .note{background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:7px;padding:8px;margin-top:8px;font-size:13px}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.prow:last-child{border:none}
 .cap{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0;display:flex;align-items:center;justify-content:space-between;gap:6px}.cap input{width:64px;text-align:center}
@@ -237,32 +242,15 @@ function tierFromOvr(o){return o>=90?'toty':(o>=84?'icon':(o>=76?'gold':(o>=66?'
 function autoTrait(c){
   const sut=+c.sut||50,pas=+c.pas||50,kos=+c.kos||50,def=+c.def||50,gk=+c.gk||50,fiz=+c.fiz||50,ovr=+c.ovr||computeOvr(c);
   if(c.pos==='KL'){
-    if(gk>=90)return'Panter';
-    if(gk>=85)return'Duvar';
-    if(gk>=78)return'Kedi Refleks';
-    if(pas>=78)return'Oyun Kuran KL';
-    return'Eldiven';
+    if(gk>=90)return'Panter';if(gk>=85)return'Duvar';if(gk>=78)return'Kedi Refleks';if(pas>=78)return'Oyun Kuran KL';return'Eldiven';
   }
   if(c.pos==='DEF'){
-    if(def>=88&&fiz>=84)return'Beton Stoper';
-    if(def>=84)return'Önleyici';
-    if(kos>=84)return'Dinamo';
-    if(pas>=82)return'Geriden Kuran';
-    return'Savaşçı';
+    if(def>=88&&fiz>=84)return'Beton Stoper';if(def>=84)return'Önleyici';if(kos>=84)return'Dinamo';if(pas>=82)return'Geriden Kuran';return'Savaşçı';
   }
   if(c.pos==='FV'){
-    if(sut>=90)return'Keskin Golcü';
-    if(sut>=84&&kos>=82)return'Avcı';
-    if(sut>=80)return'Plase Ustası';
-    if(fiz>=84)return'Tank';
-    return'Bitirici';
+    if(sut>=90)return'Keskin Golcü';if(sut>=84&&kos>=82)return'Avcı';if(sut>=80)return'Plase Ustası';if(fiz>=84)return'Tank';return'Bitirici';
   }
-  if(pas>=88)return'Maestro';
-  if(pas>=82&&kos>=80)return'Pas Makinesi';
-  if(sut>=84)return'Uzak Şutör';
-  if(def>=80)return'Kilit Kırıcı';
-  if(ovr>=86)return'Box-to-Box';
-  return'Orta Saha';
+  if(pas>=88)return'Maestro';if(pas>=82&&kos>=80)return'Pas Makinesi';if(sut>=84)return'Uzak Şutör';if(def>=80)return'Kilit Kırıcı';if(ovr>=86)return'Box-to-Box';return'Orta Saha';
 }
 function refreshCustomCard(){
   futCustom.ovr=computeOvr(futCustom);
@@ -452,12 +440,26 @@ function parseHbr2Basic(file){
     const reader=new FileReader();
     reader.onload=()=>{
       try{
-        const bytes=new Uint8Array(reader.result);
+        const raw=new Uint8Array(reader.result);
         const rawName=file.name.replace(/\.hbr2$/i,'');
         const dateMatch=rawName.match(/(\d{1,2})[.\-_](\d{1,2})(?:[.\-_](\d{2,4}))?/);
         const yr=dateMatch&&dateMatch[3]?(dateMatch[3].length===2?'20'+dateMatch[3]:dateMatch[3]):String(new Date().getFullYear());
         const mDate=dateMatch?yr+'-'+String(dateMatch[2]).padStart(2,'0')+'-'+String(dateMatch[1]).padStart(2,'0'):new Date().toISOString().slice(0,10);
-        resolve({no:Object.keys(matches).length+1,title:rawName,date:mDate,red:0,blue:0,players:[],fileSize:bytes.length,ts:Date.now()});
+        // Header kontrolü (HBR2 = 72, 66, 82, 50)
+        if(raw.length<12||raw[0]!==72||raw[1]!==66||raw[2]!==82||raw[3]!==50){
+          throw new Error('Geçersiz .hbr2 dosyası');
+        }
+        resolve({
+          no:Object.keys(matches).length+1,
+          title:rawName,
+          rec:file.name,
+          date:mDate,
+          red:0,
+          blue:0,
+          players:[],
+          fileSize:raw.length,
+          ts:Date.now()
+        });
       }catch(err){reject(err)}
     };
     reader.onerror=()=>reject(reader.error);
@@ -472,38 +474,36 @@ function draw(){
     if(!list.length){v.innerHTML='<div class="c">Bu aralıkta maç yok.</div>';return}
     const groups={};
     for(const m of list){
-      const gKey=String(m.title||m.rec||m.date||'Diğer Maçlar').trim();
+      const gKey=String(m.rec||m.title||m.date||'Diğer Maçlar').trim();
       if(!groups[gKey])groups[gKey]=[];
       groups[gKey].push(m);
     }
     const gKeys=Object.keys(groups);
-    if(!mRecSel||!groups[mRecSel])mRecSel=gKeys[0];
-    const gList=groups[mRecSel]||[];
-    if(!mMatchSel||!gList.find(x=>String(x.id)===String(mMatchSel)))mMatchSel=String(gList[0]?.id||'');
-    const cur=gList.find(x=>String(x.id)===String(mMatchSel))||gList[0];
-
-    let h='<div class="c"><div style="margin-bottom:8px"><small style="display:block;margin-bottom:4px">📁 Rec / Gün Seç:</small><div class="tabs">';
+    if(mRecSel&&!groups[mRecSel])mRecSel='';
+    let h='<div class="c"><h3 style="margin:0 0 8px">📋 Maçlar & Rec Arşivi</h3><small style="display:block;margin-bottom:8px">Bir rec/gün başlığına tıkla, içindeki maç sekmelerini aç:</small>';
     gKeys.forEach(gk=>{
-      h+='<button type="button" data-mrec="'+esc(gk)+'" class="'+(gk===mRecSel?'on':'')+'">'+esc(gk)+' ('+groups[gk].length+')</button>';
+      const gList=groups[gk];
+      const isOpen=(mRecSel===gk);
+      h+='<div class="rec-acc"><button type="button" class="rec-hdr'+(isOpen?' open':'')+'" data-mrec="'+esc(gk)+'"><span>📁 '+esc(gk)+' <small style="font-weight:400">('+gList.length+' maç)</small></span><span>'+(isOpen?'▼':'▶')+'</span></button>';
+      if(isOpen){
+        if(!mMatchSel||!gList.find(x=>String(x.id)===String(mMatchSel)))mMatchSel=String(gList[0]?.id||'');
+        const cur=gList.find(x=>String(x.id)===String(mMatchSel))||gList[0];
+        h+='<div class="rec-body"><div class="tabs" style="margin-bottom:10px">';
+        gList.forEach((m,i)=>{
+          const lbl='#'+(m.no||gList.length-i)+' ('+(m.red||0)+'-'+(m.blue||0)+')';
+          h+='<button type="button" data-mmatch="'+esc(m.id)+'" class="'+(String(m.id)===String(cur.id)?'on':'')+'">'+lbl+'</button>';
+        });
+        h+='</div>';
+        if(cur){
+          const aw=awards(cur),np=normPlayers(cur);
+          h+='<div class="mcard" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><div><span class="mnum">'+(cur.no||'?')+'. Maç</span><b>Kırmızı '+(cur.red||0)+' - '+(cur.blue||0)+' Mavi</b> <small>('+esc(cur.date||'')+')</small></div>'+(god?'<button type="button" class="dng" data-del="'+esc(cur.id)+'">Sil</button>':'')+'</div>'+
+          '<div class="awards">'+(aw.mvp?'<div class="award mvp">⭐ <b>MVP:</b> '+pbtn(aw.mvp.n)+' ('+aw.mvp.pt+')</div>':'')+'</div>'+
+          (np.length?'<div class="tlbl t1">🔴 KIRMIZI</div>'+tbl(np.filter(p=>p.t===1).map(p=>({...p,pt:pts(p)})),mKey,true,false)+'<div class="tlbl t2">🔵 MAVİ</div>'+tbl(np.filter(p=>p.t===2).map(p=>({...p,pt:pts(p)})),mKey,true,false):'<small>Bu kayıtta henüz oyuncu istatistiği yok.</small>')+'</div>';
+        }
+        h+='</div>';
+      }
+      h+='</div>';
     });
-    h+='</div></div>';
-
-    if(gList.length>1){
-      h+='<div style="margin-bottom:10px;padding-top:8px;border-top:1px solid var(--line)"><small style="display:block;margin-bottom:4px">⚽ Maç Seç:</small><div class="tabs">';
-      gList.forEach((m,i)=>{
-        const lbl='#'+(m.no||gList.length-i)+' ('+(m.red||0)+'-'+(m.blue||0)+')';
-        h+='<button type="button" data-mmatch="'+esc(m.id)+'" class="'+(String(m.id)===String(cur.id)?'on':'')+'">'+lbl+'</button>';
-      });
-      h+='</div></div>';
-    }
-
-    if(cur){
-      const aw=awards(cur),np=normPlayers(cur);
-      h+='<div class="mcard" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><div><span class="mnum">'+(cur.no||'?')+'. Maç</span><b>Kırmızı '+(cur.red||0)+' - '+(cur.blue||0)+' Mavi</b> <small>('+esc(cur.date||'')+')</small></div>'+(god?'<button type="button" class="dng" data-del="'+esc(cur.id)+'">Sil</button>':'')+'</div>'+
-      '<div class="awards">'+(aw.mvp?'<div class="award mvp">⭐ <b>MVP:</b> '+pbtn(aw.mvp.n)+' ('+aw.mvp.pt+')</div>':'')+'</div>'+
-      '<div class="tlbl t1">🔴 KIRMIZI</div>'+tbl(np.filter(p=>p.t===1).map(p=>({...p,pt:pts(p)})),mKey,true,false)+
-      '<div class="tlbl t2">🔵 MAVİ</div>'+tbl(np.filter(p=>p.t===2).map(p=>({...p,pt:pts(p)})),mKey,true,false)+'</div>';
-    }
     v.innerHTML=h+'</div>';
   }
   else if(tab===3){
@@ -583,7 +583,7 @@ document.addEventListener('click',async e=>{
   const si=e.target.closest('#fcStarBox [data-si]');
   if(si){const r=si.getBoundingClientRect(),half=(e.clientX-r.left)<(r.width/2)?0.5:0;futCustom.stars=Math.max(1,Math.min(5,+si.dataset.si-half));futHoverStar=0;refreshCustomCard();if($('fcStarBox'))$('fcStarBox').outerHTML=starPickerHtml(futCustom.stars);return}
   const b=e.target.closest('button,[data-prof],[data-s],[data-ms],[data-del],[data-dn],[data-pool],[data-rcap],[data-mrec],[data-mmatch]');if(!b)return;
-  if(b.dataset.mrec){mRecSel=b.dataset.mrec;mMatchSel='';draw();return}
+  if(b.dataset.mrec){mRecSel=(mRecSel===b.dataset.mrec?'':b.dataset.mrec);mMatchSel='';draw();return}
   if(b.dataset.mmatch){mMatchSel=b.dataset.mmatch;draw();return}
   if(b.id==='bGoAdmTab'){if(god){tab=13;for(let j=1;j<=14;j++)$('t'+j)?.classList.toggle('on',j===13);draw()}return}
   if(b.id==='bAdmAnnSave'&&god&&db){const t=($('admAnnInp').value||'').trim();try{await db.collection('meta').doc('announce').set({text:t,ts:Date.now()});alert('✅ Duyuru güncellendi!')}catch(err){alert('Hata: '+err.message)}return}
