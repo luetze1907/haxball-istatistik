@@ -92,7 +92,7 @@ small{color:var(--mut)}
         <div class="lstat"><small>Toplam Gol</small><b id="lsGoals">-</b></div>
         <div class="lstat"><small>Lig Lideri</small><b id="lsLeader" style="font-size:13px">-</b></div>
       </div>
-      <div class="lquote" id="lQuoteBox">💡 <i>"İstatistik mini etek gibidir; çok şey gösterir ama asıl olanı göstermez."</i></div>
+      <div class="lquote" id="lQuoteBox">💡 <i>"Pas atmayan forvet, kalesini boş bırakan kaleciden daha tehlikelidir."</i></div>
     </div>
     <div>
       <div id="lcap"></div>
@@ -428,7 +428,6 @@ try{
   if($('dbErr'))$('dbErr').textContent='Firebase bağlantı hatası: '+e.message;
 }
 
-// ÇALIŞAN ORİJİNAL .HBR2 OKUYUCU MOTORU
 async function parse(bytes){
   const real=Object.getOwnPropertyDescriptor(performance,'now'),out=[];
   let clock=0,r=null,cur=null;
@@ -550,7 +549,20 @@ async function parse(bytes){
         cur.threat=0;cur.pend=[];cur.threatBy=null;
       }
     }
-    const HB=window.HaxballJS||window.nodeHaxball,api=await(typeof HB==='function'?HB():HB);
+    let HB=window.HaxballJS||window.nodeHaxball;
+    if(!HB){
+      await new Promise((res,rej)=>{
+        const sc=document.createElement('script');
+        sc.src='https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js';
+        sc.onload=res;
+        sc.onerror=()=>rej(new Error('node-haxball CDN yüklenemedi (AdBlock veya ağ engeli olabilir)'));
+        document.head.appendChild(sc);
+      });
+      HB=window.HaxballJS||window.nodeHaxball;
+    }
+    if(!HB)throw new Error('node-haxball başlatılamadı.');
+    const api=await(typeof HB==='function'?HB():HB);
+    if(!api||!api.Replay)throw new Error('Replay okuyucu hazır değil.');
     r=api.Replay.read(bytes);r.onTick=tick;r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};
     r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};
     if(r.onCollisionDiscVsDisc)r.onCollisionDiscVsDisc=(d1,d2)=>{
