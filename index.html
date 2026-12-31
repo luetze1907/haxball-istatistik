@@ -35,13 +35,11 @@ small{color:var(--mut)}
 .plink{background:none;border:none;padding:0;color:var(--acc);font-weight:700;text-decoration:underline;cursor:pointer}
 .nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin:10px 0}.tabs{display:flex;flex-wrap:wrap;gap:5px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
 .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}
-.statbox,.recbox{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.recbox{border-left:4px solid var(--gold)}.recbox.tot{border-left-color:var(--acc)}
-.statbox small,.recbox small{display:block;margin-bottom:4px;font-size:12px}.statbox b,.recbox b{display:block;font-size:15px;color:var(--fg)}
+.statbox{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.statbox small{display:block;margin-bottom:4px;font-size:12px}.statbox b{display:block;font-size:15px;color:var(--fg)}
 .awards{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.award{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px}.award.mvp{border-color:var(--gold)}
 .mcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:14px;margin:10px 0;overflow-x:auto;transition:.3s}
-.mcard.hl{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .mnum{background:var(--acc);color:#101512;font-weight:800;padding:3px 9px;border-radius:6px;margin-right:8px}
 .recpill{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:11px;color:var(--gold);font-weight:800}
 .tlbl{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:5px;margin:6px 0 2px}.t1{background:rgba(224,82,82,.15);color:var(--dng)}.t2{background:rgba(96,165,250,.15);color:var(--blue)}
@@ -49,7 +47,7 @@ small{color:var(--mut)}
 .prow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.prow:last-child{border:none}
 .cap{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0;display:flex;align-items:center;justify-content:space-between;gap:6px}.cap input{width:64px;text-align:center}
 .pchip{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:5px 11px;margin:3px;cursor:pointer}.pchip.sel{background:var(--acc);color:#101512;font-weight:700}
-.vsbar{display:flex;justify-content:space-between;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:8px;margin:6px 0}.vswin{color:var(--acc);font-weight:700}
+.vsbar{display:flex;justify-content:space-between;background:var(--card2);border:1px solid var(--line);padding:10px;border-radius:8px;margin:6px 0}
 .fdot{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:4px;font-size:10px;font-weight:800;margin-left:2px}
 .fdot.G{background:rgba(76,194,124,.22);color:var(--acc);border:1px solid rgba(76,194,124,.45)}
 .fdot.M{background:rgba(224,82,82,.22);color:var(--dng);border:1px solid rgba(224,82,82,.45)}
@@ -128,9 +126,8 @@ small{color:var(--mut)}
     <div class="c">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <h3 style="margin:0">📰 Günün Manşeti</h3>
-        <button type="button" id="bNewsNext" style="padding:2px 7px;font-size:12px" title="Başka manşet getir">🔄</button>
       </div>
-      <div id="newsBox"><small>Manşet hazırlanıyor...</small></div>
+      <div id="newsBox"><small>Lig aktif! Yeni maçlar bekleniyor.</small></div>
     </div>
     <div class="c"><h3 style="margin:0 0 8px">⚡ Halı Saha Nabzı</h3><div id="pulse"><small>Yükleniyor...</small></div></div>
     <div class="c"><h3 style="margin:0 0 6px">🔥 Form & Seri Durumu</h3><div id="formBox"><small>Yükleniyor...</small></div></div>
@@ -153,7 +150,6 @@ small{color:var(--mut)}
     <div class="c" id="up" hidden>
       <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
         <div><b>📤 Hızlı Rec Yükle:</b> <input type="file" id="f" accept=".hbr2" multiple> <small id="st">Rec dosyalarını seç.</small></div>
-        <button type="button" id="bGoAdmTab" class="on">👑 Yönetici Panelini Aç</button>
       </div>
     </div>
 
@@ -403,7 +399,6 @@ initCap();draw();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -426,6 +421,25 @@ try{
   db.collection('meta').doc('announce').onSnapshot(d=>{siteAnnounce=d.exists?(d.data().text||''):'';drawSide()});
 }catch(e){
   if($('dbErr'))$('dbErr').textContent='Firebase bağlantı hatası: '+e.message;
+}
+
+// AKILLI NODE-HAXBALL YÜKLEYİCİ (ESM + UMD Yedekli)
+async function getHaxballApi(){
+  if(window.HaxballJS){return await(typeof window.HaxballJS==='function'?window.HaxballJS():window.HaxballJS)}
+  if(window.nodeHaxball){return await(typeof window.nodeHaxball==='function'?window.nodeHaxball():window.nodeHaxball)}
+  try{
+    const mod=await import('https://esm.sh/node-haxball@2.3.1');
+    const fn=mod.default||mod.HaxballJS||mod.nodeHaxball||mod;
+    const api=await(typeof fn==='function'?fn():fn);
+    if(api&&api.Replay)return api;
+  }catch(e){}
+  try{
+    const mod2=await import('https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/+esm');
+    const fn2=mod2.default||mod2.HaxballJS||mod2.nodeHaxball||mod2;
+    const api2=await(typeof fn2==='function'?fn2():fn2);
+    if(api2&&api2.Replay)return api2;
+  }catch(e){}
+  throw new Error('node-haxball yüklenemedi. İnternet/AdBlock engelini kontrol et.');
 }
 
 async function parse(bytes){
@@ -549,20 +563,7 @@ async function parse(bytes){
         cur.threat=0;cur.pend=[];cur.threatBy=null;
       }
     }
-    let HB=window.HaxballJS||window.nodeHaxball;
-    if(!HB){
-      await new Promise((res,rej)=>{
-        const sc=document.createElement('script');
-        sc.src='https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js';
-        sc.onload=res;
-        sc.onerror=()=>rej(new Error('node-haxball CDN yüklenemedi (AdBlock veya ağ engeli olabilir)'));
-        document.head.appendChild(sc);
-      });
-      HB=window.HaxballJS||window.nodeHaxball;
-    }
-    if(!HB)throw new Error('node-haxball başlatılamadı.');
-    const api=await(typeof HB==='function'?HB():HB);
-    if(!api||!api.Replay)throw new Error('Replay okuyucu hazır değil.');
+    const api=await getHaxballApi();
     r=api.Replay.read(bytes);r.onTick=tick;r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};
     r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};
     if(r.onCollisionDiscVsDisc)r.onCollisionDiscVsDisc=(d1,d2)=>{
