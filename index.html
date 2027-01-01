@@ -399,6 +399,7 @@ initCap();draw();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/json5@2.2.3/dist/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/src/api.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -423,30 +424,25 @@ try{
   if($('dbErr'))$('dbErr').textContent='Firebase bağlantı hatası: '+e.message;
 }
 
-// AKILLI NODE-HAXBALL YÜKLEYİCİ (ESM + UMD Yedekli)
-async function getHaxballApi(){
-  if(window.HaxballJS){return await(typeof window.HaxballJS==='function'?window.HaxballJS():window.HaxballJS)}
-  if(window.nodeHaxball){return await(typeof window.nodeHaxball==='function'?window.nodeHaxball():window.nodeHaxball)}
-  try{
-    const mod=await import('https://esm.sh/node-haxball@2.3.1');
-    const fn=mod.default||mod.HaxballJS||mod.nodeHaxball||mod;
-    const api=await(typeof fn==='function'?fn():fn);
-    if(api&&api.Replay)return api;
-  }catch(e){}
-  try{
-    const mod2=await import('https://cdn.jsdelivr.net/npm/node-haxball@2.3.1/+esm');
-    const fn2=mod2.default||mod2.HaxballJS||mod2.nodeHaxball||mod2;
-    const api2=await(typeof fn2==='function'?fn2():fn2);
-    if(api2&&api2.Replay)return api2;
-  }catch(e){}
-  throw new Error('node-haxball yüklenemedi. İnternet/AdBlock engelini kontrol et.');
+// NODE-HAXBALL: tarayıcı sürümü (api.js) yukarıda script etiketiyle yükleniyor.
+// Replay'i beklemeden okumak için kütüphaneye sahte bir saat veriyoruz.
+function makeReplayApi(){
+  if(typeof window.abcHaxballAPI!=='function')throw new Error('node-haxball yüklenemedi. Sayfayı yenile veya AdBlock\'u kapat.');
+  const t={now:0,frame:null};
+  const api=window.abcHaxballAPI({
+    setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),
+    setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
+    console:window.console,crypto:window.crypto,JSON5:window.JSON5,pako:window.pako,
+    performance:{now:()=>t.now},
+    requestAnimationFrame:f=>{t.frame=f;return 1},
+    cancelAnimationFrame:()=>{t.frame=null}
+  });
+  return{api,t};
 }
 
 async function parse(bytes){
-  const real=Object.getOwnPropertyDescriptor(performance,'now'),out=[];
-  let clock=0,r=null,cur=null;
-  performance.now=()=>clock;
-  try{
+  const out=[];
+  let r=null,cur=null;
     const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,sx:0,sy:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,to:0,k:0,cs:0,cl:0,grid:{}});
     function close(){
       if(cur&&cur.ticks>1800){
@@ -467,7 +463,7 @@ async function parse(bytes){
             const ay=+Math.max(0.08,Math.min(0.92,((sy/(ticks||1))+maxY)/(2*maxY))).toFixed(3);
             const hx=Object.entries(grid).sort((a,b)=>b[1]-a[1]).slice(0,90).map(([k,w])=>{
               const[gx,gy]=k.split('_').map(Number);
-              return[+((gx+0.5)/24).toFixed(3),+((gy+0.5)/14).toFixed(3),w];
+              return{x:+((gx+0.5)/24).toFixed(3),y:+((gy+0.5)/14).toFixed(3),w};
             });
             return{...p,ax,ay,hx};
           })
@@ -563,16 +559,30 @@ async function parse(bytes){
         cur.threat=0;cur.pend=[];cur.threatBy=null;
       }
     }
-    const api=await getHaxballApi();
-    r=api.Replay.read(bytes);r.onTick=tick;r.onPlayerBallKick=id=>touch(id,true);r.onPlayerInput=()=>{};
-    r.onPositionsReset=()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}};
-    if(r.onCollisionDiscVsDisc)r.onCollisionDiscVsDisc=(d1,d2)=>{
-      const p=r.state.players.find(x=>x.disc&&(x.disc.index===d1||x.disc.index===d2));
-      if(p)touch(p.id,false);
-    };
-    while(r.step())clock+=16.6667;
-    close();
-  }finally{if(real)Object.defineProperty(performance,'now',real)}
+    const{api,t}=makeReplayApi();
+    let done=false,err=null;
+    const safe=fn=>(...x)=>{if(err)return;try{fn(...x)}catch(e){err=e}};
+    r=api.Replay.read(bytes,{
+      onGameTick:safe(tick),
+      onPlayerBallKick:safe(id=>touch(id,true)),
+      onCollisionDiscVsDisc:safe((d1,p1,d2,p2)=>{
+        if(d1===0&&p2!=null)touch(p2,false);
+        else if(d2===0&&p1!=null)touch(p1,false);
+      }),
+      onPositionsReset:safe(()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}}),
+      onGameStart:safe(()=>close()),
+      onGameStop:safe(()=>close())
+    });
+    r.onEnd=()=>{done=true};
+    r.setSpeed(1);
+    let n=0;
+    while(!done&&!err&&t.frame){
+      t.now+=1000;t.frame();
+      if(++n%60===0)await new Promise(ok=>setTimeout(ok,0));
+    }
+    if(!err)close();
+    r.destroy();
+    if(err)throw err;
   return out;
 }
 
@@ -583,6 +593,7 @@ $('f').onchange=async e=>{
     try{
       const p=await parse(new Uint8Array(await f.arrayBuffer())),dt=new Date(f.lastModified||Date.now()).toISOString().slice(0,10);
       let no=Object.keys(matches).length;
+      if(!p.length)alert(f.name+': Kayıtta 30 saniyeden uzun, oynanmış bir maç bulunamadı.');
       for(const m of p){no++;await db.collection('matches').add({...m,date:dt,no,file:f.name});ad++}
     }catch(err){alert(f.name+': '+err.message)}
   }
