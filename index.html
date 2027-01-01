@@ -459,7 +459,7 @@ function makeReplayApi(){
 async function parse(bytes){
   const out=[];
   let r=null,cur=null;
-    const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,sx:0,sy:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,to:0,k:0,cs:0,cl:0,grid:{}});
+    const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,sx:0,sy:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,bp:0,tk:0,tl:0,to:0,k:0,cs:0,cl:0,grid:{}});
     function close(){
       if(cur&&cur.ticks>1800){
         const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);
@@ -516,13 +516,19 @@ async function parse(bytes){
         const gx=Math.max(0,Math.min(23,Math.floor(((p.disc.pos.x+cur.maxX)/(2*cur.maxX))*24)));
         const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
         s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+4;
-        if(l&&l.n!==s.n&&l.t===s.t){
-          P({name:l.n,team:{id:l.t}}).ps++;
-          const pk=l.n+'||'+s.n;
-          if(!cur.plinks[pk])cur.plinks[pk]={a:l.n,b:s.n,c:0,t:s.t,dir:true};
-          cur.plinks[pk].c++;
+       if(l&&l.n!==s.n){
+          if(l.t===s.t){
+            P({name:l.n,team:{id:l.t}}).ps++;
+            const pk=l.n+'||'+s.n;
+            if(!cur.plinks[pk])cur.plinks[pk]={a:l.n,b:s.n,c:0,t:s.t,dir:true};
+            cur.plinks[pk].c++;
+          }else{
+            const prev=P({name:l.n,team:{id:l.t}});
+            prev.bp++;
+            prev.tl++;
+            s.tk++;
+          }
         }
-      }
       if(cur.threat===s.t)cur.pend.push(s);
       else if(fresh||kick)cur.shots.push(s);
       if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);
