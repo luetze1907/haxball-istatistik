@@ -440,8 +440,6 @@ try{
   if($('dbErr'))$('dbErr').textContent='Firebase bağlantı hatası: '+e.message;
 }
 
-// NODE-HAXBALL: tarayıcı sürümü (api.js) yukarıda script etiketiyle yükleniyor.
-// Replay'i beklemeden okumak için kütüphaneye sahte bir saat veriyoruz.
 function makeReplayApi(){
   if(typeof window.abcHaxballAPI!=='function')throw new Error('node-haxball yüklenemedi. Sayfayı yenile veya AdBlock\'u kapat.');
   const t={now:0,frame:null};
@@ -459,152 +457,153 @@ function makeReplayApi(){
 async function parse(bytes){
   const out=[];
   let r=null,cur=null;
-    const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,sx:0,sy:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,bp:0,tk:0,tl:0,to:0,k:0,cs:0,cl:0,grid:{}});
-    function close(){
-      if(cur&&cur.ticks>1800){
-        const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);
-        for(const t of[1,2]){
-          const gk=list.filter(p=>p.t===t).sort((a,b)=>b.depth/b.ticks-a.depth/a.ticks)[0];
-          if(gk){
-            cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.bl--;gk.sv++});
-            gk.cs=((t===1?cur.blue:cur.red)===0&&gk.sv>0)?1:0;
+  const P=p=>cur.p[p.name]||(cur.p[p.name]={n:p.name,t:p.team.id,ticks:0,depth:0,sx:0,sy:0,g:0,a:0,og:0,sv:0,bl:0,sh:0,ps:0,bp:0,tk:0,tl:0,to:0,k:0,cs:0,cl:0,grid:{}});
+  function close(){
+    if(cur&&cur.ticks>1800){
+      const list=Object.values(cur.p).filter(p=>p.ticks>cur.ticks*.2||p.g||p.a);
+      for(const t of[1,2]){
+        const gk=list.filter(p=>p.t===t).sort((a,b)=>b.depth/b.ticks-a.depth/a.ticks)[0];
+        if(gk){
+          cur.saves.filter(n=>n===gk.n).forEach(()=>{gk.bl--;gk.sv++});
+          gk.cs=((t===1?cur.blue:cur.red)===0&&gk.sv>0)?1:0;
+        }
+      }
+      const maxX=cur.maxX||420,maxY=cur.maxY||200;
+      if(list.some(p=>p.to))out.push({
+        red:cur.red,blue:cur.blue,dk:Math.round(cur.ticks/3600),
+        plinks:Object.values(cur.plinks),
+        players:list.map(({ticks,depth,sx,sy,grid,...p})=>{
+          const ax=+Math.max(0.05,Math.min(0.95,((sx/(ticks||1))+maxX)/(2*maxX))).toFixed(3);
+          const ay=+Math.max(0.08,Math.min(0.92,((sy/(ticks||1))+maxY)/(2*maxY))).toFixed(3);
+          const hx=Object.entries(grid).sort((a,b)=>b[1]-a[1]).slice(0,90).map(([k,w])=>{
+            const[gx,gy]=k.split('_').map(Number);
+            return{x:+((gx+0.5)/24).toFixed(3),y:+((gy+0.5)/14).toFixed(3),w};
+          });
+          return{...p,ax,ay,hx};
+        })
+      });
+    }
+    cur=null;
+  }
+  function sync(){
+    const g=r.gameState;if(!g){close();return null}
+    if(cur&&g.timeElapsed<cur.el-1)close();
+    if(!cur){
+      let mx=420,my=200;
+      try{
+        for(const gl of r.state.stadium.goals)if(Math.abs(gl.p0.x)>mx)mx=Math.abs(gl.p0.x);
+        if(r.state.stadium.vertexes){
+          for(const vx of r.state.stadium.vertexes){
+            if(Math.abs(vx.x)>mx&&Math.abs(vx.x)<2500)mx=Math.abs(vx.x);
+            if(Math.abs(vx.y)>my&&Math.abs(vx.y)<1500)my=Math.abs(vx.y);
           }
         }
-        const maxX=cur.maxX||420,maxY=cur.maxY||200;
-        if(list.some(p=>p.to))out.push({
-          red:cur.red,blue:cur.blue,dk:Math.round(cur.ticks/3600),
-          plinks:Object.values(cur.plinks),
-          players:list.map(({ticks,depth,sx,sy,grid,...p})=>{
-            const ax=+Math.max(0.05,Math.min(0.95,((sx/(ticks||1))+maxX)/(2*maxX))).toFixed(3);
-            const ay=+Math.max(0.08,Math.min(0.92,((sy/(ticks||1))+maxY)/(2*maxY))).toFixed(3);
-            const hx=Object.entries(grid).sort((a,b)=>b[1]-a[1]).slice(0,90).map(([k,w])=>{
-              const[gx,gy]=k.split('_').map(Number);
-              return{x:+((gx+0.5)/24).toFixed(3),y:+((gy+0.5)/14).toFixed(3),w};
-            });
-            return{...p,ax,ay,hx};
-          })
-        });
-      }
-      cur=null;
+      }catch(e){}
+      cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],plinks:{},maxX:mx,maxY:my,dead:false};
     }
-    function sync(){
-      const g=r.gameState;if(!g){close();return null}
-      if(cur&&g.timeElapsed<cur.el-1)close();
-      if(!cur){
-        let mx=420,my=200;
-        try{
-          for(const gl of r.state.stadium.goals)if(Math.abs(gl.p0.x)>mx)mx=Math.abs(gl.p0.x);
-          if(r.state.stadium.vertexes){
-            for(const vx of r.state.stadium.vertexes){
-              if(Math.abs(vx.x)>mx&&Math.abs(vx.x)<2500)mx=Math.abs(vx.x);
-              if(Math.abs(vx.y)>my&&Math.abs(vx.y)<1500)my=Math.abs(vx.y);
-            }
-          }
-        }catch(e){}
-        cur={p:{},ticks:0,red:g.redScore,blue:g.blueScore,last:[],threat:0,pend:[],shots:[],saves:[],plinks:{},maxX:mx,maxY:my,dead:false};
+    cur.el=g.timeElapsed;return cur;
+  }
+  function touch(id,kick){
+    if(!sync()||cur.dead)return;
+    const p=r.state.players.find(x=>x.id===id);
+    if(!p||!p.disc||p.team.id===0)return;
+    const s=P(p),l=cur.last[0],fresh=!l||l.n!==s.n||cur.ticks-l.at>15;
+    if(kick)s.k++;
+    if(fresh){
+      s.to++;
+      const gx=Math.max(0,Math.min(23,Math.floor(((p.disc.pos.x+cur.maxX)/(2*cur.maxX))*24)));
+      const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
+      s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+4;
+      if(l&&l.n!==s.n){
+        if(l.t===s.t){
+          P({name:l.n,team:{id:l.t}}).ps++;
+          const pk=l.n+'||'+s.n;
+          if(!cur.plinks[pk])cur.plinks[pk]={a:l.n,b:s.n,c:0,t:s.t,dir:true};
+          cur.plinks[pk].c++;
+        }else{
+          const prev=P({name:l.n,team:{id:l.t}});
+          prev.bp++;
+          prev.tl++;
+          s.tk++;
+        }
       }
-      cur.el=g.timeElapsed;return cur;
     }
-    function touch(id,kick){
-      if(!sync()||cur.dead)return;
-      const p=r.state.players.find(x=>x.id===id);
-      if(!p||!p.disc||p.team.id===0)return;
-      const s=P(p),l=cur.last[0],fresh=!l||l.n!==s.n||cur.ticks-l.at>15;
-      if(kick)s.k++;
-      if(fresh){
-        s.to++;
+    if(cur.threat===s.t)cur.pend.push(s);
+    else if(fresh||kick)cur.shots.push(s);
+    if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);
+    else l.at=cur.ticks;
+  }
+  function threat(b){
+    for(const g of r.state.stadium.goals){
+      const gx=g.p0.x;if(!b.speed.x)continue;
+      const k=(gx-b.pos.x)/b.speed.x;if(k<=0||k>90)continue;
+      const y=b.pos.y+b.speed.y*k;
+      if(y>Math.min(g.p0.y,g.p1.y)&&y<Math.max(g.p0.y,g.p1.y))return gx<0?1:2;
+    }
+    return 0;
+  }
+  function tick(){
+    if(!sync())return;
+    const g=r.gameState,b=g.physicsState.discs[0],sc=g.redScore>cur.red?1:g.blueScore>cur.blue?2:0;
+    if(sc){
+      const pr=cur.red,pb=cur.blue;
+      cur.red=g.redScore;cur.blue=g.blueScore;
+      const tl=Number(g.timeLimit)||0,cl=(tl>0?tl*60-g.timeElapsed:999)<=30&&((sc===1&&cur.red>=cur.blue&&pr<=pb)||(sc===2&&cur.blue>=cur.red&&pb<=pr)),[l,...rest]=cur.last;
+      if(l){
+        let s=l.t===sc?l:null,i=-1;
+        if(!s&&cur.threatBy&&cur.threatBy.t===sc){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}
+        if(s){
+          const sp=P({name:s.n,team:{id:s.t}});sp.g++;if(cl)sp.cl++;
+          const as=rest.slice(i+1)[0];
+          if(as&&as.t===sc&&as.n!==s.n&&cur.ticks-as.at<300)P({name:as.n,team:{id:as.t}}).a++;
+        }else P({name:l.n,team:{id:l.t}}).og++;
+      }
+      cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[];cur.shots=[];return;
+    }
+    if(Math.hypot(b.speed.x,b.speed.y)>0.1)cur.dead=false;
+    if(cur.dead)return;
+    cur.ticks++;
+    for(const p of r.state.players)if(p.disc&&p.team.id>0){
+      const s=P(p);s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x;s.sx+=p.disc.pos.x;s.sy+=p.disc.pos.y;
+      if(cur.ticks%6===0){
         const gx=Math.max(0,Math.min(23,Math.floor(((p.disc.pos.x+cur.maxX)/(2*cur.maxX))*24)));
         const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
-        s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+4;
-       if(l&&l.n!==s.n){
-          if(l.t===s.t){
-            P({name:l.n,team:{id:l.t}}).ps++;
-            const pk=l.n+'||'+s.n;
-            if(!cur.plinks[pk])cur.plinks[pk]={a:l.n,b:s.n,c:0,t:s.t,dir:true};
-            cur.plinks[pk].c++;
-          }else{
-            const prev=P({name:l.n,team:{id:l.t}});
-            prev.bp++;
-            prev.tl++;
-            s.tk++;
-          }
-        }
-      if(cur.threat===s.t)cur.pend.push(s);
-      else if(fresh||kick)cur.shots.push(s);
-      if(!l||l.n!==s.n)cur.last=[{n:s.n,t:s.t,at:cur.ticks},...cur.last].slice(0,4);
-      else l.at=cur.ticks;
-    }
-    function threat(b){
-      for(const g of r.state.stadium.goals){
-        const gx=g.p0.x;if(!b.speed.x)continue;
-        const k=(gx-b.pos.x)/b.speed.x;if(k<=0||k>90)continue;
-        const y=b.pos.y+b.speed.y*k;
-        if(y>Math.min(g.p0.y,g.p1.y)&&y<Math.max(g.p0.y,g.p1.y))return gx<0?1:2;
-      }
-      return 0;
-    }
-    function tick(){
-      if(!sync())return;
-      const g=r.gameState,b=g.physicsState.discs[0],sc=g.redScore>cur.red?1:g.blueScore>cur.blue?2:0;
-      if(sc){
-        const pr=cur.red,pb=cur.blue;
-        cur.red=g.redScore;cur.blue=g.blueScore;
-        const tl=Number(g.timeLimit)||0,cl=(tl>0?tl*60-g.timeElapsed:999)<=30&&((sc===1&&cur.red>=cur.blue&&pr<=pb)||(sc===2&&cur.blue>=cur.red&&pb<=pr)),[l,...rest]=cur.last;
-        if(l){
-          let s=l.t===sc?l:null,i=-1;
-          if(!s&&cur.threatBy&&cur.threatBy.t===sc){s=cur.threatBy;i=rest.findIndex(x=>x.n===s.n)}
-          if(s){
-            const sp=P({name:s.n,team:{id:s.t}});sp.g++;if(cl)sp.cl++;
-            const as=rest.slice(i+1)[0];
-            if(as&&as.t===sc&&as.n!==s.n&&cur.ticks-as.at<300)P({name:as.n,team:{id:as.t}}).a++;
-          }else P({name:l.n,team:{id:l.t}}).og++;
-        }
-        cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[];cur.shots=[];return;
-      }
-      if(Math.hypot(b.speed.x,b.speed.y)>0.1)cur.dead=false;
-      if(cur.dead)return;
-      cur.ticks++;
-      for(const p of r.state.players)if(p.disc&&p.team.id>0){
-        const s=P(p);s.ticks++;s.depth+=p.team.id===1?-p.disc.pos.x:p.disc.pos.x;s.sx+=p.disc.pos.x;s.sy+=p.disc.pos.y;
-        if(cur.ticks%6===0){
-          const gx=Math.max(0,Math.min(23,Math.floor(((p.disc.pos.x+cur.maxX)/(2*cur.maxX))*24)));
-          const gy=Math.max(0,Math.min(13,Math.floor(((p.disc.pos.y+cur.maxY)/(2*cur.maxY))*14)));
-          s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+1;
-        }
-      }
-      const th=threat(b);
-      if(th&&!cur.threat){
-        cur.threat=th;const sh=cur.shots[cur.shots.length-1];
-        if(sh&&sh.t!==th){sh.sh++;cur.threatBy={n:sh.n,t:sh.t}}
-      }else if(!th&&cur.threat){
-        for(const d of cur.pend)if(d.t===cur.threat){d.bl++;cur.saves.push(d.n)}
-        cur.threat=0;cur.pend=[];cur.threatBy=null;
+        s.grid[gx+'_'+gy]=(s.grid[gx+'_'+gy]||0)+1;
       }
     }
-    const{api,t}=makeReplayApi();
-    let done=false,err=null;
-    const safe=fn=>(...x)=>{if(err)return;try{fn(...x)}catch(e){err=e}};
-    r=api.Replay.read(bytes,{
-      onGameTick:safe(tick),
-      onPlayerBallKick:safe(id=>touch(id,true)),
-      onCollisionDiscVsDisc:safe((d1,p1,d2,p2)=>{
-        if(d1===0&&p2!=null)touch(p2,false);
-        else if(d2===0&&p1!=null)touch(p1,false);
-      }),
-      onPositionsReset:safe(()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}}),
-      onGameStart:safe(()=>close()),
-      onGameStop:safe(()=>close())
-    });
-    r.onEnd=()=>{done=true};
-    r.setSpeed(1);
-    let n=0;
-    while(!done&&!err&&t.frame){
-      t.now+=1000;t.frame();
-      if(++n%60===0)await new Promise(ok=>setTimeout(ok,0));
+    const th=threat(b);
+    if(th&&!cur.threat){
+      cur.threat=th;const sh=cur.shots[cur.shots.length-1];
+      if(sh&&sh.t!==th){sh.sh++;cur.threatBy={n:sh.n,t:sh.t}}
+    }else if(!th&&cur.threat){
+      for(const d of cur.pend)if(d.t===cur.threat){d.bl++;cur.saves.push(d.n)}
+      cur.threat=0;cur.pend=[];cur.threatBy=null;
     }
-    if(!err)close();
-    r.destroy();
-    if(err)throw err;
+  }
+  const{api,t}=makeReplayApi();
+  let done=false,err=null;
+  const safe=fn=>(...x)=>{if(err)return;try{fn(...x)}catch(e){err=e}};
+  r=api.Replay.read(bytes,{
+    onGameTick:safe(tick),
+    onPlayerBallKick:safe(id=>touch(id,true)),
+    onCollisionDiscVsDisc:safe((d1,p1,d2,p2)=>{
+      if(d1===0&&p2!=null)touch(p2,false);
+      else if(d2===0&&p1!=null)touch(p1,false);
+    }),
+    onPositionsReset:safe(()=>{if(cur){cur.dead=true;cur.last=[];cur.threat=0;cur.pend=[]}}),
+    onGameStart:safe(()=>close()),
+    onGameStop:safe(()=>close())
+  });
+  r.onEnd=()=>{done=true};
+  r.setSpeed(1);
+  let n=0;
+  while(!done&&!err&&t.frame){
+    t.now+=1000;t.frame();
+    if(++n%60===0)await new Promise(ok=>setTimeout(ok,0));
+  }
+  if(!err)close();
+  r.destroy();
+  if(err)throw err;
   return out;
 }
 
